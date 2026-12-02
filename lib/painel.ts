@@ -1,4 +1,4 @@
-import { and, asc, eq, ne, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, ne, sql } from "drizzle-orm";
 import { user } from "@/auth-schema";
 import { db } from "@/db";
 import { caixa, parte, proofGom, registro } from "@/db/schema";
@@ -51,10 +51,12 @@ export async function obterQuemFaltaPagar(): Promise<JoinerDevendo[]> {
     .from(parte)
     .innerJoin(user, eq(parte.userId, user.id))
     .innerJoin(registro, eq(parte.registroId, registro.id))
-    .innerJoin(caixa, eq(registro.caixaId, caixa.id));
+    .innerJoin(caixa, eq(registro.caixaId, caixa.id))
+    .where(isNotNull(parte.userId));
 
   const porPessoa = new Map<string, { nome: string; user: string; item: Soma; inter: Soma; taxa: Soma }>();
   for (const p of partes) {
+    if (!p.userId) continue;
     const pessoa = porPessoa.get(p.userId) ?? {
       nome: p.nome.toLowerCase(),
       user: p.user ?? "",
@@ -123,8 +125,10 @@ export async function obterProofsParaSubir(): Promise<ProofPendente[]> {
     .innerJoin(caixa, eq(registro.caixaId, caixa.id))
     .innerJoin(user, eq(parte.userId, user.id))
     .leftJoin(proofGom, and(eq(proofGom.caixaId, caixa.id), eq(proofGom.userId, parte.userId)))
-    .where(and(eq(caixa.situacao, "casa_gom"), sql`${proofGom.id} is null`))
+    .where(and(eq(caixa.situacao, "casa_gom"), isNotNull(parte.userId), sql`${proofGom.id} is null`))
     .orderBy(asc(caixa.criadaEm), asc(user.username));
 
-  return pendentes.map(({ caixaId, nomeCaixa, userId, user }) => ({ caixaId, nomeCaixa, userId, user: user ?? "" }));
+  return pendentes.flatMap(({ caixaId, nomeCaixa, userId, user }) =>
+    userId ? [{ caixaId, nomeCaixa, userId, user: user ?? "" }] : [],
+  );
 }

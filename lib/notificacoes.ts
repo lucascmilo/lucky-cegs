@@ -1,4 +1,4 @@
-import { and, count, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, isNotNull } from "drizzle-orm";
 import { user } from "@/auth-schema";
 import { db } from "@/db";
 import { caixa, notificacao, parte, registro, type tipoNotificacao } from "@/db/schema";
@@ -80,8 +80,11 @@ async function obterCaixaEJoiners(caixaId: number) {
     .selectDistinct({ userId: parte.userId })
     .from(parte)
     .innerJoin(registro, eq(parte.registroId, registro.id))
-    .where(eq(registro.caixaId, caixaId));
-  return { nome: dados.nome, userIds: joiners.map((joiner) => joiner.userId) };
+    .where(and(eq(registro.caixaId, caixaId), isNotNull(parte.userId)));
+  return {
+    nome: dados.nome,
+    userIds: joiners.flatMap((joiner) => (joiner.userId ? [joiner.userId] : [])),
+  };
 }
 
 // A caixa mudou de etapa: avisa todo mundo que tem item nela
