@@ -192,7 +192,10 @@ export async function postarAviso(
     .innerJoin(user, eq(parte.userId, user.id))
     .where(eq(registro.caixaId, caixaId));
   const destino = alvo === "todos" ? joiners : joiners.filter((j) => j.user === alvo);
-  if (destino.length === 0) {
+  const destinatarios = destino.filter(
+    (j): j is { userId: string; user: string | null } => Boolean(j.userId),
+  );
+  if (destinatarios.length === 0) {
     return {
       ok: false,
       erro:
@@ -204,7 +207,7 @@ export async function postarAviso(
 
   await db.batch([
     inserirNotificacoes(
-      destino.map(({ userId }) => ({
+      destinatarios.map(({ userId }) => ({
         userId,
         tipo: "aviso",
         texto: `Aviso da ${dados.nome}: ${texto}`,
@@ -214,12 +217,12 @@ export async function postarAviso(
     db.insert(avisoCaixa).values({
       caixaId,
       texto,
-      para: alvo === "todos" ? null : destino[0].user,
-      enviados: destino.length,
+      para: alvo === "todos" ? null : destinatarios[0].user,
+      enviados: destinatarios.length,
     }),
   ] as [BatchItem<"pg">, ...BatchItem<"pg">[]]);
   refresh();
-  return { ok: true, enviados: destino.length };
+  return { ok: true, enviados: destinatarios.length };
 }
 
 // === Seção: Lançar inter e/ou taxa unitária de uma categoria (exceto álbuns) numa caixa ===

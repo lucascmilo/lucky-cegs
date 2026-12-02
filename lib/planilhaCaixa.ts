@@ -73,10 +73,12 @@ type ResumoCaixa = {
 };
 
 // === Seção: Contas ===
-// Item sem dono vale o preço do anúncio; os outros, a soma das partes
+// Se houver partes (incluindo sets com partes sem dono), soma as vendas das partes; senão usa o preço do anúncio
 function vendaDoRegistro(registro: RegistroGom) {
-  if (registro.semDono) return registro.precoSemDono ?? 0;
-  return registro.partes.reduce((total, parte) => total + (parte.venda ?? 0), 0);
+  if (registro.partes.length > 0) {
+    return registro.partes.reduce((total, parte) => total + (parte.venda ?? 0), 0);
+  }
+  return registro.semDono ? (registro.precoSemDono ?? 0) : 0;
 }
 
 function somarQuantidades(lista: Quantidades[]): Quantidades {

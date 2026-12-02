@@ -71,9 +71,9 @@ function limparUsername(texto: string) {
 }
 
 // === Seção: Conferência comum a "Novo item" e "Editar item" ===
-// Sem joiner, o item individual vira "sem dono" com valor + inter + taxa como preço.
-// Joiner sem conta no site não entra: a conta precisa existir antes.
-// Pago só vale para valor já lançado.
+// Sem joiner, o item individual vira "sem dono" com valor + inter + taxa como preço;
+// no set, cada linha sem joiner fica na tabela "parte" com userId null para aparecer na planilha
+// e virar uma postagem individual em Sem dono.
 async function conferirItem(dados: DadosItem) {
   const erros: Record<string, string> = {};
   const nome = textoLimpo(dados.nome);
@@ -97,7 +97,7 @@ async function conferirItem(dados: DadosItem) {
   }
 
   const set = dados.tipo === "set";
-  if (set && dados.partes.length < 2) erros.partes = "Um set precisa de pelo menos 2 joiners.";
+  if (set && dados.partes.length < 2) erros.partes = "Um set precisa de pelo menos 2 linhas.";
 
   const users = dados.partes.map((p) => limparUsername(p.user)).filter(Boolean);
   const contas = users.length
@@ -108,7 +108,6 @@ async function conferirItem(dados: DadosItem) {
     const chave = `partes.${indice}`;
     const username = limparUsername(p.user);
     const conta = contas.find((c) => c.user === username);
-    if (!username && set) erros[`${chave}.user`] = "Escolha o joiner.";
     if (username && !conta) erros[`${chave}.user`] = "Nenhuma conta com esse user.";
 
     const venda = lerNumero(p.valor);
@@ -136,13 +135,14 @@ async function conferirItem(dados: DadosItem) {
     };
   });
 
-  const semDono = !set && !partes[0]?.userId;
+  const individualSemDono = !set && !partes[0]?.userId;
+  const semDono = set ? partes.some((p) => p.userId === null) : individualSemDono;
   const parte0 = partes[0];
 
   return {
     erros,
     destino,
-    partes,
+    partes: individualSemDono ? [] : partes,
     semDono,
     valores: {
       caixaId: dados.caixaId,
@@ -150,7 +150,7 @@ async function conferirItem(dados: DadosItem) {
       situacao: destino ? etapaItemNaCaixa(dados.situacao, destino.situacao) : dados.situacao,
       nome,
       grupo: textoLimpo(dados.grupo) || null,
-      membro: semDono ? (parte0?.membro ?? null) : null,
+      membro: individualSemDono ? (parte0?.membro ?? null) : null,
       pesoKg: paraTexto(peso),
       qtdPc: dados.quantidades.pc,
       qtdPostcard: dados.quantidades.postcard,
@@ -161,7 +161,10 @@ async function conferirItem(dados: DadosItem) {
       fotoId: dados.fotoId,
       proofWhId: dados.proofWhId,
       semDono,
-      precoSemDono: semDono && parte0 ? String((parte0.venda ?? 0) + (parte0.inter ?? 0) + (parte0.taxa ?? 0)) : null,
+      precoSemDono:
+        individualSemDono && parte0
+          ? String((parte0.venda ?? 0) + (parte0.inter ?? 0) + (parte0.taxa ?? 0))
+          : null,
     },
   };
 }
@@ -189,19 +192,19 @@ function valoresDaParte(p: ParteConferida) {
 export async function criarItem(dados: DadosItem): Promise<ResultadoItem> {
   if (!(await ehGom())) return { ok: false, erro: "Só a GOM pode adicionar itens.", erros: {} };
 
-  const { erros, destino, partes, semDono, valores } = await conferirItem(dados);
+  const { erros, destino, partes, valores } = await conferirItem(dados);
   if (Object.keys(erros).length > 0 || !destino) return { ok: false, erros };
 
   const [novo] = await db.insert(registro).values(valores).returning({ id: registro.id });
 
   try {
     const historico = db.insert(historicoEtapa).values({ registroId: novo.id, situacao: valores.situacao });
-    if (semDono) {
+    if (partes.length === 0) {
       await historico;
     } else {
       await db.batch([
         historico,
-        db.insert(parte).values(partes.map((p) => ({ registroId: novo.id, userId: p.userId!, ...valoresDaParte(p) }))),
+        db.insert(parte).values(partes.map((p) => ({ registroId: novo.id, userId: p.userId, ...valoresDaParte(p) }))),
       ]);
     }
   } catch {
@@ -241,8 +244,8 @@ export async function editarItem(registroId: number, dados: DadosItem): Promise<
     .from(parte)
     .where(eq(parte.registroId, registroId));
 
-  const mantidas = semDono ? [] : partes.filter((p) => p.id && existentes.some((e) => e.id === p.id));
-  const novas = semDono ? [] : partes.filter((p) => !p.id || !existentes.some((e) => e.id === p.id));
+  const mantidas = partes.filter((p) => p.id && existentes.some((e) => e.id === p.id));
+  const novas = partes.filter((p) => !p.id || !existentes.some((e) => e.id === p.id));
   const removidas = existentes.filter((e) => !mantidas.some((p) => p.id === e.id));
 
   const agora = new Date();
@@ -258,12 +261,12 @@ export async function editarItem(registroId: number, dados: DadosItem): Promise<
       const pagamentos = trocouDePessoa ? { vendaPago: false, interPago: false, taxaPago: false } : {};
       return db
         .update(parte)
-        .set({ userId: p.userId!, ...valoresDaParte(p), ...pagamentos })
+        .set({ userId: p.userId, ...valoresDaParte(p), ...pagamentos })
         .where(eq(parte.id, p.id!));
     }),
   ];
   if (novas.length > 0) {
-    consultas.push(db.insert(parte).values(novas.map((p) => ({ registroId, userId: p.userId!, ...valoresDaParte(p) }))));
+    consultas.push(db.insert(parte).values(novas.map((p) => ({ registroId, userId: p.userId, ...valoresDaParte(p) }))));
   }
   if (removidas.length > 0) {
     consultas.push(
@@ -287,10 +290,10 @@ export async function editarItem(registroId: number, dados: DadosItem): Promise<
   }
 
   // === Avisos aos joiners ===
-  const ficam = new Set([...mantidas, ...novas].map((p) => p.userId));
+  const ficam = new Set([...mantidas, ...novas].map((p) => p.userId).filter(Boolean));
   const avisos: NovaNotificacao[] = [];
   // Quem tinha parte e não tem mais (linha apagada ou trocada por outro joiner)
-  for (const userId of new Set(existentes.map((e) => e.userId))) {
+  for (const userId of new Set(existentes.map((e) => e.userId).filter((id): id is string => Boolean(id)))) {
     if (ficam.has(userId)) continue;
     avisos.push({
       userId,
@@ -300,10 +303,11 @@ export async function editarItem(registroId: number, dados: DadosItem): Promise<
     });
   }
   for (const p of mantidas) {
+    if (!p.userId) continue;
     const anterior = existentes.find((e) => e.id === p.id);
     if (anterior?.inter === null && p.inter !== null) {
       avisos.push({
-        userId: p.userId!,
+        userId: p.userId,
         tipo: "frete",
         texto: `O frete de ${valores.nome} chegou: ${formatarReais(p.inter)}. O valor já está em Meus itens.`,
         link: "/meus-itens",
@@ -311,7 +315,7 @@ export async function editarItem(registroId: number, dados: DadosItem): Promise<
     }
     if (anterior?.taxa === null && p.taxa !== null) {
       avisos.push({
-        userId: p.userId!,
+        userId: p.userId,
         tipo: "taxa",
         texto: `A taxa de ${valores.nome} chegou: ${formatarReais(p.taxa)}. O valor já está em Meus itens.`,
         link: "/meus-itens",
@@ -349,12 +353,14 @@ export async function excluirItem(registroId: number): Promise<Resultado> {
   if (!item) return { ok: false, erro: "Esse item não existe mais." };
 
   const joiners = await db.selectDistinct({ userId: parte.userId }).from(parte).where(eq(parte.registroId, registroId));
-  const avisos: NovaNotificacao[] = joiners.map(({ userId }) => ({
-    userId,
-    tipo: "item",
-    texto: `O item ${item.nome} (${item.nomeCaixa}) foi excluído pela GOM.`,
-    link: "/meus-itens",
-  }));
+  const avisos: NovaNotificacao[] = joiners
+    .filter((j): j is { userId: string } => Boolean(j.userId))
+    .map(({ userId }) => ({
+      userId,
+      tipo: "item",
+      texto: `O item ${item.nome} (${item.nomeCaixa}) foi excluído pela GOM.`,
+      link: "/meus-itens",
+    }));
 
   // Partes, pedidos e datas das etapas saem junto (cascade no banco)
   await db.batch([

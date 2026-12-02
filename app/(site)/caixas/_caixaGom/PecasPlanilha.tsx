@@ -32,17 +32,21 @@ export function LinhaParte({ parte, marcado }: { parte: ParteGom; marcado: boole
         {parte.membro ?? <Vazio />}
       </td>
       <td data-rotulo="Joiner" className="planilhaGom__joiner planilhaGom__alinharEsquerda">
-        @{parte.user}
+        {parte.user ? (
+          `@${parte.user}`
+        ) : (
+          <span className="planilhaGom__semDono">sem dono</span>
+        )}
       </td>
       <td data-rotulo="Valor">
         <ValorPago valor={parte.venda} pago={parte.vendaPago} />
       </td>
       <td className="planilhaGom__celulaVazia" />
       <td data-rotulo="Inter">
-        <ValorPago valor={parte.inter} pago={parte.interPago} />
+        {parte.user ? <ValorPago valor={parte.inter} pago={parte.interPago} /> : <Vazio />}
       </td>
       <td data-rotulo="Taxa">
-        <ValorPago valor={parte.taxa} pago={parte.taxaPago} />
+        {parte.user ? <ValorPago valor={parte.taxa} pago={parte.taxaPago} /> : <Vazio />}
       </td>
       <td className="planilhaGom__celulaVazia" />
       <CelulasQuantidade quantidades={parte.quantidades} />

@@ -111,7 +111,7 @@ export default function TelaSemDono({ itens, logado, parametros }: PropsTelaSemD
           <>
             <ul className="semDono__lista">
               {encontrados.slice(0, mostrar).map((item) => (
-                <li key={item.id}>
+                <li key={item.chave}>
                   <CartaoSemDono item={item} logado={logado} />
                 </li>
               ))}
@@ -155,7 +155,12 @@ function CartaoSemDono({ item, logado }: { item: ItemSemDono; logado: boolean })
       <p className="cartaoSemDono__preco">{item.preco === null ? "A definir" : formatarReais(item.preco)}</p>
       <p className="cartaoSemDono__custos">{textoCustosExtras(item.situacao)}</p>
 
-      <BotaoQueroEsse registroId={item.id} logado={logado} pedidoEnviado={item.pedidoEnviado} />
+      <BotaoQueroEsse
+        registroId={item.id}
+        parteId={item.parteId}
+        logado={logado}
+        pedidoEnviado={item.pedidoEnviado}
+      />
     </article>
   );
 }

@@ -49,7 +49,7 @@ export async function obterRegistrosGom(caixaId: number): Promise<RegistroGom[]>
   const partes = await db
     .select({ parte, user: user.username })
     .from(parte)
-    .innerJoin(user, eq(parte.userId, user.id))
+    .leftJoin(user, eq(parte.userId, user.id))
     .where(
       inArray(
         parte.registroId,

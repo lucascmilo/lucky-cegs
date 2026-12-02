@@ -41,12 +41,19 @@ function itemCombina(item: ItemCaixa, busca: string) {
   const textos = [
     item.nome,
     item.grupo,
+    item.membro,
+    ...item.partesLivres.map((p) => p.membro),
+    item.semDono || item.partesSemDono > 0 ? "sem dono" : null,
     ...item.outrasPessoas.flatMap((p) => [p.nome, p.user, ...p.versoes]),
     ...item.minhasPartes.map((p) => p.membro),
     item.dono?.nome,
     item.dono?.user,
   ];
   return textos.some((texto) => texto && normalizarBusca(texto).includes(busca));
+}
+
+function ehSetVisivel(item: ItemCaixa) {
+  return item.tipo === "set" || item.totalPessoas > 1;
 }
 
 // === Seção: Tela de uma caixa ===
@@ -66,9 +73,9 @@ export default function TelaCaixa({ caixa, caixasAbertas, itens, eu, parametros 
     return `/caixas/${caixa.id}${texto ? `?${texto}` : ""}`;
   }
 
-  // Set = item dividido entre mais de uma pessoa; os demais são pedidos individuais
+  // Set = item dividido ou marcado como set; os demais são pedidos individuais
   const eMeu = (item: ItemCaixa) => item.minhasPartes.length > 0;
-  const sets = itens.filter((item) => item.totalPessoas > 1);
+  const sets = itens.filter(ehSetVisivel);
   const contagens: Record<Filtro, number> = {
     todos: itens.length,
     meus: itens.filter(eMeu).length,
@@ -78,12 +85,12 @@ export default function TelaCaixa({ caixa, caixasAbertas, itens, eu, parametros 
   const termo = normalizarBusca(busca);
   const encontrados = termo ? itens.filter((item) => itemCombina(item, termo)) : itens;
   const doFiltro = filtro === "meus" ? encontrados.filter(eMeu) : encontrados;
-  const setsVisiveis = doFiltro.filter((item) => item.totalPessoas > 1);
+  const setsVisiveis = doFiltro.filter(ehSetVisivel);
   // Os pedidos do próprio joiner aparecem primeiro
   const individuaisVisiveis =
     filtro === "sets"
       ? []
-      : doFiltro.filter((item) => item.totalPessoas <= 1).sort((a, b) => Number(eMeu(b)) - Number(eMeu(a)));
+      : doFiltro.filter((item) => !ehSetVisivel(item)).sort((a, b) => Number(eMeu(b)) - Number(eMeu(a)));
 
   // Janela de detalhes: só para itens do próprio joiner (os dados já vão prontos para o navegador)
   const detalhes = Object.fromEntries(itens.filter(eMeu).map((item) => [item.id, montarDetalheItem(item, caixa.nome)]));

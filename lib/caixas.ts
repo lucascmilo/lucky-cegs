@@ -20,6 +20,8 @@ export type DetalheCaixa = {
 // Pessoa com parte num item (nunca leva valores)
 export type PessoaItem = { userId: string; nome: string; user: string; versoes: string[] };
 
+export type ParteSemDonoCaixa = { id: number; membro: string | null };
+
 export type MinhaParte = {
   id: number;
   membro: string | null;
@@ -38,8 +40,12 @@ export type MinhaParte = {
 
 export type ItemCaixa = {
   id: number;
+  tipo: "individual" | "set";
   nome: string;
   grupo: string | null;
+  membro: string | null;
+  semDono: boolean;
+  precoSemDono: number | null;
   qtdPc: number;
   qtdPostcard: number;
   qtdSmini: number;
@@ -50,8 +56,10 @@ export type ItemCaixa = {
   proofWhId: string | null;
   // Outras pessoas com parte no item (o joiner atual fica em "minhasPartes")
   outrasPessoas: PessoaItem[];
+  partesLivres: ParteSemDonoCaixa[];
   minhasPartes: MinhaParte[];
   totalPessoas: number;
+  partesSemDono: number;
   dono: PessoaItem | null;
   faltaPagar: number;
   // Datas de cada etapa (só nos itens do próprio joiner)
@@ -98,8 +106,12 @@ export async function obterItensCaixa(caixaId: number, userId: string): Promise<
   const registros = await db
     .select({
       id: registro.id,
+      tipo: registro.tipo,
       nome: registro.nome,
       grupo: registro.grupo,
+      membro: registro.membro,
+      semDono: registro.semDono,
+      precoSemDono: registro.precoSemDono,
       qtdPc: registro.qtdPc,
       qtdPostcard: registro.qtdPostcard,
       qtdSmini: registro.qtdSmini,
@@ -124,6 +136,7 @@ export async function obterItensCaixa(caixaId: number, userId: string): Promise<
   // Quem tem parte em cada item, sem nenhum valor
   const pessoas = await db
     .select({
+      id: parte.id,
       registroId: parte.registroId,
       userId: parte.userId,
       membro: parte.membro,
@@ -131,7 +144,7 @@ export async function obterItensCaixa(caixaId: number, userId: string): Promise<
       user: user.username,
     })
     .from(parte)
-    .innerJoin(user, eq(parte.userId, user.id))
+    .leftJoin(user, eq(parte.userId, user.id))
     .where(inArray(parte.registroId, idsRegistros))
     .orderBy(asc(parte.id));
 
@@ -167,9 +180,20 @@ export async function obterItensCaixa(caixaId: number, userId: string): Promise<
     : [];
 
   return registros.map((r) => {
+    const partesDoRegistro = pessoas.filter((p) => p.registroId === r.id);
+    const partesLivres = partesDoRegistro
+      .filter((p) => !p.userId)
+      .map((p) => ({ id: p.id, membro: p.membro }));
+
     const porPessoa = new Map<string, PessoaItem>();
-    for (const p of pessoas.filter((p) => p.registroId === r.id)) {
-      const pessoa = porPessoa.get(p.userId) ?? { userId: p.userId, nome: p.nome.toLowerCase(), user: p.user ?? "", versoes: [] };
+    for (const p of partesDoRegistro) {
+      if (!p.userId) continue;
+      const pessoa = porPessoa.get(p.userId) ?? {
+        userId: p.userId,
+        nome: (p.nome ?? "").toLowerCase(),
+        user: p.user ?? "",
+        versoes: [],
+      };
       if (p.membro) pessoa.versoes.push(p.membro);
       porPessoa.set(p.userId, pessoa);
     }
@@ -194,11 +218,14 @@ export async function obterItensCaixa(caixaId: number, userId: string): Promise<
 
     return {
       ...r,
+      precoSemDono: paraNumero(r.precoSemDono),
       // O item acompanha a etapa da caixa depois que ela sai da warehouse
       situacao: daCaixa ? etapaItemNaCaixa(r.situacao, daCaixa.situacao) : r.situacao,
       outrasPessoas: todasPessoas.filter((p) => p.userId !== userId),
+      partesLivres,
       minhasPartes,
       totalPessoas: todasPessoas.length,
+      partesSemDono: partesLivres.length,
       dono: todasPessoas[0] ?? null,
       faltaPagar: minhasPartes.reduce((total, p) => total + somarNaoPago(p), 0),
       historico: historicos

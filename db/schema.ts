@@ -61,11 +61,11 @@ export const registro = pgTable("registro", {
   atualizadoEm: timestamp("atualizado_em").notNull().defaultNow(),
 });
 
-// === Seção: Parte (o que cada joiner tem de um registro) ===
+// === Seção: Parte (o que cada joiner tem de um registro; userId null = parte sem dono de um set) ===
 export const parte = pgTable("parte", {
   id: serial("id").primaryKey(),
   registroId: integer("registro_id").notNull().references(() => registro.id, { onDelete: "cascade" }),
-  userId: text("user_id").notNull().references(() => user.id),
+  userId: text("user_id").references(() => user.id),
   // Membro do grupo (ex.: Harua Maki)
   membro: text("membro"),
   venda: numeric("venda", { precision: 10, scale: 2 }),
@@ -96,6 +96,7 @@ export const proofGom = pgTable("proof_gom", {
 export const claim = pgTable("claim", {
   id: serial("id").primaryKey(),
   registroId: integer("registro_id").notNull().references(() => registro.id, { onDelete: "cascade" }),
+  parteId: integer("parte_id").references(() => parte.id, { onDelete: "cascade" }),
   userId: text("user_id").notNull().references(() => user.id),
   status: statusClaim("status").notNull().default("pedido"),
   criadoEm: timestamp("criado_em").notNull().defaultNow(),

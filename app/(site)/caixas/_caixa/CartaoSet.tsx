@@ -7,7 +7,7 @@ import type { ItemCaixa, MinhaParte, PessoaItem } from "@/lib/caixas";
 import { estadoDoValor } from "@/lib/detalheItem";
 import { descreverQuantidades } from "@/lib/formatacao";
 
-// === Seção: Cartão de um set (item dividido entre várias pessoas) ===
+// === Seção: Cartão de um set (item dividido entre várias pessoas ou com partes sem dono) ===
 type PropsCartaoSet = {
   item: ItemCaixa;
   eu: Pick<PessoaItem, "nome" | "user">;
@@ -32,14 +32,21 @@ export default function CartaoSet({ item, eu, caixaId }: PropsCartaoSet) {
               {texto}
             </span>
           ))}
-          <span className="pilulaContorno">
-            {item.totalPessoas} {item.totalPessoas === 1 ? "joiner" : "joiners"}
-          </span>
+          {item.totalPessoas > 0 && (
+            <span className="pilulaContorno">
+              {item.totalPessoas} {item.totalPessoas === 1 ? "joiner" : "joiners"}
+            </span>
+          )}
+          {item.partesSemDono > 0 && (
+            <span className="pilulaContorno">
+              {item.partesSemDono} sem dono
+            </span>
+          )}
           <PilulaEtapa situacao={item.situacao} />
           <SeloNovo caixaId={caixaId} atualizadoEm={item.situacaoAtualizadaEm} />
         </div>
 
-        {item.outrasPessoas.length > 0 && (
+        {(item.outrasPessoas.length > 0 || item.partesLivres.length > 0) && (
           <ul className="cartaoSet__pessoas">
             {item.outrasPessoas.map((pessoa) => (
               <li key={pessoa.userId} className="cartaoSet__pessoa">
@@ -47,6 +54,12 @@ export default function CartaoSet({ item, eu, caixaId }: PropsCartaoSet) {
                 <Versoes versoes={pessoa.versoes} />
               </li>
             ))}
+            {item.partesLivres.map((parteLivre) => (
+              <li key={`sem-dono-${parteLivre.id}`} className="cartaoSet__pessoa">
+                <span className="nomePessoa">Sem dono</span>
+                <Versoes versoes={[parteLivre.membro]} />
+                </li>
+              ))}
           </ul>
         )}
 

@@ -4,11 +4,11 @@ import { useState, useTransition } from "react";
 import { IconeCamera, IconeLixeira, IconeLupa } from "@/componentes/Icones";
 import JanelaConfirmar from "@/componentes/JanelaConfirmar";
 import JanelaFotos, { temFoto as possuiFoto } from "@/componentes/JanelaFotos";
+import { chamar } from "@/lib/conexao";
 import { formatarReais, normalizarBusca } from "@/lib/formatacao";
 import type { ItemSemDonoGom } from "@/lib/semDonoGom";
 import { apagarItemSemDono, darItemSemDono } from "../acoes";
 import "@/estilos/componentes/PecasItem.css";
-import { chamar } from "@/lib/conexao";
 
 const POR_VEZ = 5;
 
@@ -69,7 +69,7 @@ export default function TabelaSemDonoGom({ itens }: { itens: ItemSemDonoGom[] })
           </thead>
           <tbody>
             {encontrados.slice(0, mostrar).map((item) => (
-              <LinhaItem key={item.id} item={item} />
+              <LinhaItem key={item.chave} item={item} />
             ))}
             {encontrados.length === 0 && (
               <tr>
@@ -156,11 +156,11 @@ function LinhaItem({ item }: { item: ItemSemDonoGom }) {
         )}
       </td>
       <td className="semDonoGom__dar">
-        <label className="somenteLeitorTela" htmlFor={`dar-${item.id}`}>
+        <label className="somenteLeitorTela" htmlFor={`dar-${item.chave}`}>
           Dar {item.nome} para
         </label>
         <select
-          id={`dar-${item.id}`}
+          id={`dar-${item.chave}`}
           className="semDonoGom__escolher"
           value={escolhido}
           onChange={(evento) => setEscolhido(evento.target.value)}
@@ -193,7 +193,7 @@ function LinhaItem({ item }: { item: ItemSemDonoGom }) {
             enviando={enviando}
             erro={erro}
             aoCancelar={() => setJanela(null)}
-            aoConfirmar={() => executar(() => darItemSemDono(item.id, joiner.userId))}
+            aoConfirmar={() => executar(() => darItemSemDono(item.id, joiner.userId, item.parteId))}
           >
             <p>
               <strong>{item.nome}</strong> passa a ser de <strong>@{joiner.user}</strong>
@@ -214,7 +214,7 @@ function LinhaItem({ item }: { item: ItemSemDonoGom }) {
             enviando={enviando}
             erro={erro}
             aoCancelar={() => setJanela(null)}
-            aoConfirmar={() => executar(() => apagarItemSemDono(item.id))}
+            aoConfirmar={() => executar(() => apagarItemSemDono(item.id, item.parteId))}
           >
             <p>
               <strong>{item.nome}</strong> sai do site.

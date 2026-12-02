@@ -68,11 +68,13 @@ function CartaoIndividual({ item, caixaId }: { item: ItemCaixa; caixaId: number 
       <h3 className="cartaoIndividual__nome">
         <TextoCortado texto={item.nome} />
       </h3>
-      {item.dono && (
-        <p className="cartaoIndividual__dono">
+      <p className="cartaoIndividual__dono">
+        {item.dono ? (
           <NomePessoa pessoa={item.dono} />
-        </p>
-      )}
+        ) : (
+        <span className="nomePessoa">Sem dono</span>
+        )}
+      </p>
       <div className="cartaoIndividual__etapa">
         <PilulaEtapa situacao={item.situacao} />
         <SeloNovo caixaId={caixaId} atualizadoEm={item.situacaoAtualizadaEm} />
