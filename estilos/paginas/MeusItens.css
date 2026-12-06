@@ -9,30 +9,8 @@
 }
 
 /* === Seção: Faixa azul do topo === */
-.meusItens__faixa {
-  position: relative;
-  overflow: hidden;
-  background: var(--cor-papel);
-  border-bottom: 1px solid var(--cor-preto);
-}
-
-.meusItens__faixa::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  opacity: 0.15;
-  background-image: url("/imagens/campo-pixels.svg");
-  background-repeat: repeat;
-}
-
 .meusItens__faixaConteudo {
-  position: relative;
-  z-index: 1;
-  width: min(100% - 2 * var(--margem-lateral), var(--largura-conteudo));
   min-height: calc(var(--px-pagina) * 360);
-  margin-inline: auto;
   padding: calc(var(--px-pagina) * 63) 0 calc(var(--px-pagina) * 56);
 }
 

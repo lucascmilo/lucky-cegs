@@ -1,7 +1,6 @@
 /* === Seção: Escala da tela === */
 .caixaGom {
   --px-pagina: calc(var(--px-caixa) * 0.9);
-  --cor-amarelo-faixa: #fff1c1;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -672,7 +671,7 @@
 
 .planilhaGom__moeda {
   margin-right: 0.22em;
-  font-size: 0.88em;
+  font-size: max(12px, 0.88em);
 }
 
 .planilhaGom__numero {
@@ -843,7 +842,7 @@
 .planilhaGom__seloSet {
   padding: 2px 7px;
   background: var(--cor-preto);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.04em;
   color: var(--cor-branco);
 }
@@ -1178,6 +1177,11 @@
     overflow-wrap: break-word;
   }
 
+  .planilhaGom__pessoas {
+    order: 1;
+    flex-basis: 100%;
+  }
+
   .planilhaGom__tabela tbody .planilhaGom__membro,
   .planilhaGom__tabela .planilhaGom__linhaTotal th {
     grid-column: 1 / -1;
@@ -1208,6 +1212,10 @@
     font-weight: 700;
     text-transform: uppercase;
     color: var(--cor-texto-suave);
+  }
+
+  .planilhaGom__tabela .planilhaGom__linhaSet td[data-rotulo]::before {
+    color: inherit;
   }
 
   .planilhaGom__tabela td[data-rotulo]:empty,
@@ -1273,6 +1281,13 @@
     flex: 1 1 0;
     width: 0;
     min-width: 0;
+    padding-left: 10px;
+    padding-right: 28px;
+    text-overflow: ellipsis;
+  }
+
+  .caixaGomTopo__situacao {
+    gap: 8px;
   }
 
   .caixaGom__acoesLote,
@@ -1298,5 +1313,15 @@
   .planilhaGom__tabela .planilhaGom__linhaTotal {
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
+  }
+}
+
+@media (max-width: 360px) {
+  .caixaGomTopo__situacao {
+    flex-wrap: wrap;
+  }
+
+  .caixaGomTopo__rotulo {
+    flex-basis: 100%;
   }
 }

@@ -31,11 +31,6 @@
   --cor-ok: #dcf3d3;
   --cor-ok-texto: #2d6a1f;
 
-  /* Aliases legados (remover ao concluir auditoria dos demais CSS) */
-  --cor-rosa-escuro: var(--cor-rosa-texto);
-  --cor-preto-suave: var(--cor-preto);
-  --cor-menta: var(--cor-ok);
-
   /* Tipografia */
   --fonte-texto: var(--fonte-figtree), system-ui, sans-serif;
   --fonte-titulo: var(--fonte-archivo), "Arial Black", sans-serif;
@@ -518,6 +513,28 @@ input:-webkit-autofill:focus {
 }
 
 /* === Seção: Títulos e listas compartilhadas === */
+.faixaPagina {
+  position: relative;
+  overflow-x: clip;
+  border-bottom: 1px solid var(--cor-preto);
+  background: var(--cor-papel);
+}
+
+.faixaPagina::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.15;
+  background: var(--textura-ruido);
+}
+
+.faixaPagina__conteudo {
+  position: relative;
+  width: min(100% - 2 * var(--margem-lateral), var(--largura-conteudo));
+  margin-inline: auto;
+}
+
 .tituloFaixa {
   display: flex;
   flex-direction: column;

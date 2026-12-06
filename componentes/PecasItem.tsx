@@ -80,7 +80,7 @@ export function ValorPagamento({
   return (
     <span className="valorPagamento">
       <span
-        className="valorPagamento__numero"
+       
         aria-label={valorVazio ? "Valor não informado" : undefined}
         title={valorVazio ? "Valor ainda não lançado" : undefined}
       >

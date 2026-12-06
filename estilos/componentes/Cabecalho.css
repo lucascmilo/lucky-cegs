@@ -21,6 +21,7 @@
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
+  min-height: 44px;
   gap: 10px;
   font-family: var(--fonte-titulo);
   font-size: 25px;
@@ -51,7 +52,7 @@
 .cabecalho__listaLinks {
   display: flex;
   align-items: center;
-  gap: clamp(8px, 1.4vw, 20px);
+  gap: clamp(2px, 0.7vw, 12px);
   height: 100%;
   margin: 0;
   padding: 0;
@@ -63,9 +64,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 84px;
+  min-width: 64px;
   height: 80px;
-  padding-inline: 10px;
+  padding-inline: 8px;
   font-size: 15px;
   font-weight: 700;
   color: var(--cor-preto);
@@ -292,6 +293,7 @@
 /* === Seção: Botão do menu mobile === */
 .cabecalho__botaoMenu {
   display: none;
+  flex-shrink: 0;
   place-items: center;
   width: 44px;
   height: 44px;
@@ -303,10 +305,9 @@
 }
 
 /* === Seção: Responsivo === */
-@media (max-width: 1240px) {
-  .cabecalho__link {
-    min-width: 72px;
-    padding-inline: 8px;
+@media (max-width: 1280px) {
+  .cabecalho__arroba {
+    display: none;
   }
 }
 
@@ -374,8 +375,7 @@
 }
 
 @media (max-width: 600px) {
-  .cabecalho__dicaConta,
-  .cabecalho__arroba {
+  .cabecalho__dicaConta {
     display: none;
   }
 
@@ -420,7 +420,30 @@
   }
 }
 
+@media (max-width: 380px) {
+  .cabecalho__conteudo {
+    gap: 6px;
+  }
+
+  .cabecalho__logo {
+    gap: 6px;
+    font-size: 17px;
+  }
+
+  .cabecalho__contaLogada {
+    gap: 6px;
+  }
+
+  .cabecalho__setaMenu {
+    display: none;
+  }
+}
+
 @media (max-width: 340px) {
+  .cabecalho__logo {
+    font-size: 15px;
+  }
+
   .cabecalho__textoConta {
     display: none;
   }

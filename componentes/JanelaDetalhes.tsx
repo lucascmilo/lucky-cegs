@@ -9,6 +9,7 @@ import TextoCortado from "@/componentes/TextoCortado";
 import { juntarClasses } from "@/lib/classes";
 import { EMAIL_PIX } from "@/lib/configuracoes";
 import { ABAS_DETALHES, type AbaDetalhes, type DetalheItem } from "@/lib/detalheItem";
+import { useDialogo } from "@/lib/useJanela";
 import "@/estilos/componentes/JanelaDetalhes.css";
 
 // === Seção: Controle da janela ===
@@ -91,13 +92,12 @@ type PropsJanelaDetalhes = {
 const DURACAO_FECHAR = 180;
 
 function JanelaDetalhes({ detalhe, abaInicial, somenteFotos, aoFechar }: PropsJanelaDetalhes) {
-  const referenciaJanela = useRef<HTMLDialogElement>(null);
+  const referenciaJanela = useDialogo(aoFechar);
   const temporizadorFechar = useRef<number | null>(null);
   const [aba, setAba] = useState(abaInicial);
   const [fechando, setFechando] = useState(false);
 
   useEffect(() => {
-    referenciaJanela.current?.showModal();
     return () => {
       if (temporizadorFechar.current !== null) {
         window.clearTimeout(temporizadorFechar.current);
@@ -109,7 +109,6 @@ function JanelaDetalhes({ detalhe, abaInicial, somenteFotos, aoFechar }: PropsJa
     if (fechando) return;
     setFechando(true);
     temporizadorFechar.current = window.setTimeout(() => {
-      referenciaJanela.current?.close();
       aoFechar();
     }, DURACAO_FECHAR);
   }

@@ -5,7 +5,7 @@ export default function SecaoEtapas() {
   return (
     <section className="inicioJoiner__faixa fundoTrevosRosa">
       <div className="inicioJoiner__cartao inicioJoiner__cartaoEtapas">
-        <div className="inicioJoiner__textoEtapas">
+        <div>
           <h2 className="inicioJoiner__titulo">
             DO PEDIDO
             <span className="inicioJoiner__tituloRosa">ATÉ VOCÊ</span>

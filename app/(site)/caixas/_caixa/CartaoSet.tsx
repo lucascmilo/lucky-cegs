@@ -21,7 +21,7 @@ export default function CartaoSet({ item, eu, caixaId }: PropsCartaoSet) {
       <FotosDoItem item={item} className="cartaoSet__fotos" classeFoto="cartaoSet__foto" />
 
       {/* === Seção: Informações === */}
-      <div className="cartaoSet__info">
+      <div>
         {item.grupo && <p className="cartaoSet__grupo">{item.grupo}</p>}
         <h3 className="cartaoSet__nome">
           <TextoCortado texto={item.nome} />

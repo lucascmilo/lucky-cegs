@@ -19,7 +19,6 @@ export async function marcarNotificacoesLidas() {
 }
 
 // === Seção: Limpar as notificações ===
-// Apaga todas as notificações da própria conta
 export async function limparNotificacoes() {
   const usuario = await obterUsuarioAtual();
   if (!usuario) return;

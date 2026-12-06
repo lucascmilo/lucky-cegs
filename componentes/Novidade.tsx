@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { juntarClasses } from "@/lib/classes";
 import "@/estilos/componentes/PecasItem.css";
 
@@ -33,7 +33,7 @@ type PropsSeloNovo = {
 
 export function SeloNovo({ caixaId, atualizadoEm, texto = "NOVO", className }: PropsSeloNovo) {
   const mudouEm = useMemo(() => new Date(atualizadoEm).getTime(), [atualizadoEm]);
-  const limiteSemVisita = useMemo(() => Date.now() - JANELA_SEM_VISITA, []);
+  const [limiteSemVisita] = useState(() => Date.now() - JANELA_SEM_VISITA);
 
   // No servidor nunca aparece; no navegador, compara com a última visita
   const ehNovo = useSyncExternalStore(

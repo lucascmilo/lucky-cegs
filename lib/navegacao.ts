@@ -6,10 +6,14 @@ type LinkNavegacao = {
   destino: string;
 };
 
+// === Seção: Animação de troca de página (ver TransicaoPagina) ===
+export const TROCA_DE_PAGINA = ["trocar-pagina"];
+
 // === Seção: Links por perfil ===
 const linksVisitante: LinkNavegacao[] = [
   { rotulo: "Início", destino: "/" },
   { rotulo: "Sem dono", destino: "/sem-dono" },
+  { rotulo: "Feedbacks", destino: "/feedbacks" },
   { rotulo: "Termos", destino: "/termos" },
 ];
 
@@ -19,6 +23,7 @@ const linksJoiner: LinkNavegacao[] = [
   { rotulo: "Meus itens", destino: "/meus-itens" },
   { rotulo: "Sem dono", destino: "/sem-dono" },
   { rotulo: "Casa da GOM", destino: "/casa-da-gom" },
+  { rotulo: "Feedbacks", destino: "/feedbacks" },
   { rotulo: "Termos", destino: "/termos" },
 ];
 
@@ -27,6 +32,7 @@ const linksGom: LinkNavegacao[] = [
   { rotulo: "Caixas", destino: "/caixas" },
   { rotulo: "Proofs", destino: "/proofs" },
   { rotulo: "Sem dono", destino: "/sem-dono" },
+  { rotulo: "Feedbacks", destino: "/feedbacks" },
   { rotulo: "Termos", destino: "/termos" },
 ];
 

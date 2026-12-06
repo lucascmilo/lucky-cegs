@@ -39,3 +39,6 @@ export const TAMANHO_MAXIMO_NOME = 40;
 
 // === Seção: Avisos da GOM para os joiners de uma caixa ===
 export const TAMANHO_MAXIMO_AVISO = 280;
+
+// === Seção: Feedbacks ===
+export const TAMANHO_MAXIMO_FEEDBACK = 600;

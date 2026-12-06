@@ -50,7 +50,7 @@ async function CaixaPadrao({ searchParams }: PageProps<"/caixas">) {
       imagemSelo={mosaicoPixels}
     >
       {gom ? (
-        <BotaoNovaCaixa abrir={abrir === "nova"} />
+        <BotaoNovaCaixa />
       ) : (
         <Link href="/" className="botao botao__rosa">
           Voltar para o início

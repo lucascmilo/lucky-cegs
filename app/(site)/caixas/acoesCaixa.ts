@@ -13,7 +13,7 @@ import { lerNumero } from "@/lib/planilhaCaixa";
 import { obterUsuarioAtual } from "@/lib/sessao";
 
 type Resultado = { ok: true } | { ok: false; erro: string };
-export type ResultadoLote = { ok: true; atualizadas: number } | { ok: false; erro: string };
+type ResultadoLote = { ok: true; atualizadas: number } | { ok: false; erro: string };
 
 const CATEGORIAS_EM_LOTE = ["photocards", "postcards", "smini", "itens"] as const;
 export type CategoriaEmLote = (typeof CATEGORIAS_EM_LOTE)[number];

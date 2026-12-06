@@ -11,34 +11,23 @@ export const metadata: Metadata = {
 };
 
 // === Seção: Painel inicial da GOM ===
-export default function PaginaPainel(props: PageProps<"/painel">) {
+export default function PaginaPainel() {
   return (
     <Suspense fallback={<EsqueletoPagina tipo="cartoes" />}>
-      <ConteudoPainel {...props} />
+      <ConteudoPainel />
     </Suspense>
   );
 }
 
 // Só a GOM vê valores de todos os joiners
-async function ConteudoPainel({ searchParams }: PageProps<"/painel">) {
+async function ConteudoPainel() {
   await exigirGom("/painel");
-  const [devendo, caixas, proofs, joiners, parametros] = await Promise.all([
+  const [devendo, caixas, proofs, joiners] = await Promise.all([
     obterQuemFaltaPagar(),
     obterCaixasEmAndamento(),
     obterProofsParaSubir(),
     obterJoiners(),
-    searchParams,
   ]);
 
-  // Só no desenvolvimento: /painel?previa=proofs-em-dia mostra o aviso de quando todas as proofs subiram
-  const previaEmDia =
-    process.env.NODE_ENV === "development" && parametros.previa === "proofs-em-dia";
-  return (
-    <TelaPainel
-      devendo={devendo}
-      caixas={caixas}
-      proofs={previaEmDia ? [] : proofs}
-      joiners={joiners}
-    />
-  );
+  return <TelaPainel devendo={devendo} caixas={caixas} proofs={proofs} joiners={joiners} />;
 }

@@ -16,6 +16,7 @@ import {
   type RegistroGom,
   resumirCaixa,
 } from "@/lib/planilhaCaixa";
+import { useJanelaAberta } from "@/lib/useJanela";
 import { type EstadoItem, desfazerMover, moverItens } from "../acoes";
 import JanelaItem from "./JanelaItem";
 import {
@@ -54,7 +55,6 @@ const FILTROS_VALIDOS: string[] = [
   ...FILTROS_ETAPA.map((filtro) => filtro.id),
 ];
 
-// Algum valor lançado e ainda não pago
 function temAPagar(registro: RegistroGom) {
   return registro.partes.some(
     (p) =>
@@ -72,7 +72,6 @@ function passaNoFiltro(registro: RegistroGom, filtro: Filtro) {
   return registro.situacao === filtro;
 }
 
-// Com muitos itens, a tabela mostra 50 por vez
 const POR_VEZ = 50;
 
 // Set (ou item com mais de uma pessoa): uma linha do set e uma linha por parte
@@ -87,7 +86,6 @@ type PropsPlanilha = {
   caixas: CaixaGom[];
   registros: RegistroGom[];
   joiners: JoinerOpcao[];
-  // Valores lidos do endereço ao abrir a página
   inicial: { busca: string; ordem: string; filtro: string };
 };
 
@@ -98,13 +96,8 @@ export default function PlanilhaCaixa({
   joiners,
   inicial,
 }: PropsPlanilha) {
-  const [editando, setEditando] = useState<RegistroGom | null>(null);
-  const [vezEditar, setVezEditar] = useState(0);
-
-  function editar(registro: RegistroGom) {
-    setEditando(registro);
-    setVezEditar((anterior) => anterior + 1);
-  }
+  const edicao = useJanelaAberta<string>(`editar-${caixa.id}`);
+  const editando = registros.find((r) => String(r.id) === edicao.janela);
   const [busca, setBusca] = useState(inicial.busca);
   const [ordem, setOrdem] = useState<Ordem>(inicial.ordem === "joiner" ? "joiner" : "item");
   const [filtro, setFiltro] = useState<Filtro>(
@@ -160,7 +153,6 @@ export default function PlanilhaCaixa({
     return () => document.removeEventListener("keydown", aoApertar);
   }, []);
 
-  // Guarda busca, ordem e filtro no endereço sem recarregar a página
   useEffect(() => {
     const endereco = new URL(window.location.href);
     const valores = {
@@ -543,10 +535,9 @@ export default function PlanilhaCaixa({
                             {registro.nome}
                           </span>
                           <span className="planilhaGom__pessoas">
-                            · {registro.partes.length}{" "}
-                            {registro.partes.length === 1 ? "joiner" : "joiners"}
+                            · {descreverPessoas(registro)}
                           </span>
-                          <BotaoEditar nome={registro.nome} aoClicar={() => editar(registro)} />
+                          <BotaoEditar nome={registro.nome} aoClicar={() => edicao.abrir(String(registro.id))} />
                         </span>
                       </th>
                       <td data-rotulo="Valor" />
@@ -573,7 +564,7 @@ export default function PlanilhaCaixa({
                       <span className="planilhaGom__nomeTexto" title={registro.nome}>
                         {registro.nome}
                       </span>
-                      <BotaoEditar nome={registro.nome} aoClicar={() => editar(registro)} />
+                      <BotaoEditar nome={registro.nome} aoClicar={() => edicao.abrir(String(registro.id))} />
                     </span>
                   </th>
                   <td data-rotulo="Joiner" className="planilhaGom__joiner planilhaGom__alinharEsquerda">
@@ -656,12 +647,12 @@ export default function PlanilhaCaixa({
 
       {editando && (
         <JanelaItem
-          key={`${editando.id}-${vezEditar}`}
+          key={edicao.vez}
           caixa={caixa}
           caixas={caixas}
           joiners={joiners}
           registro={editando}
-          aoFechar={() => setEditando(null)}
+          aoFechar={edicao.fechar}
           aoSalvar={mostrarAviso}
         />
       )}
@@ -669,6 +660,17 @@ export default function PlanilhaCaixa({
       {fotosDe && <JanelaFotos item={fotosDe} aoFechar={() => setFotosDe(null)} />}
     </>
   );
+}
+
+// "2 joiners" ou, com parte livre no set, "1 joiner e 1 sem dono"
+function descreverPessoas({ partes }: RegistroGom) {
+  const joiners = partes.filter((parte) => parte.user).length;
+  const livres = partes.length - joiners;
+  const textos = [
+    joiners > 0 && `${joiners} ${joiners === 1 ? "joiner" : "joiners"}`,
+    livres > 0 && `${livres} sem dono`,
+  ];
+  return textos.filter(Boolean).join(" e ");
 }
 
 function somarPartes(registros: RegistroGom[], campo: "inter" | "taxa") {

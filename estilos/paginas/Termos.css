@@ -4,33 +4,11 @@
 }
 
 /* === Seção: Faixa de título === */
-.termos__faixa {
-  position: relative;
-  overflow: hidden;
-  border-block: 1px solid var(--cor-preto);
-  background-color: var(--cor-papel);
-}
-
-.termos__faixa::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  opacity: 0.15;
-  background-image: url("/imagens/campo-pixels.svg");
-  background-repeat: repeat;
-}
-
 .termos__faixaConteudo {
-  position: relative;
-  z-index: 1;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  width: min(100% - 2 * var(--margem-lateral), var(--largura-conteudo));
   min-height: calc(var(--px-faixa) * 328);
-  margin-inline: auto;
   padding-block: 32px;
 }
 

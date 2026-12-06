@@ -46,7 +46,6 @@ export default function TelaMeusItens({ caixas, parametros }: PropsTelaMeusItens
     .map((grupo) => ({ ...grupo, itens: grupo.itens.filter(filtroAtual.combina) }))
     .filter((grupo) => grupo.itens.length > 0);
 
-  // Os detalhes já vão prontos para o navegador: a janela abre na hora
   const detalhes: Record<number, DetalheItem> = Object.fromEntries(
     caixas.flatMap((grupo) =>
       grupo.itens.map((item) => [item.id, montarDetalheItem(item, grupo.caixa.nome)]),
@@ -66,8 +65,8 @@ export default function TelaMeusItens({ caixas, parametros }: PropsTelaMeusItens
     >
       <div className="meusItens">
         {/* === Seção: Faixa do topo === */}
-        <section className="meusItens__faixa">
-          <div className="meusItens__faixaConteudo">
+        <section className="faixaPagina">
+          <div className="faixaPagina__conteudo meusItens__faixaConteudo">
             <h1 className="meusItens__titulo">
               MEUS
               <br />
@@ -152,7 +151,7 @@ function CartaoCaixa({
           {grupo.caixa.nome}
         </h2>
         <span
-          className="pilulaEtapa cartaoMeusItens__etapa"
+          className="pilulaEtapa"
           style={{ backgroundColor: etapa.cor }}
         >
           {etapa.rotulo}

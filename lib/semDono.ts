@@ -117,7 +117,7 @@ export async function obterItensSemDono(userId: string | null): Promise<ItemSemD
     pedidos.map((p) => (p.parteId ? `p-${p.parteId}` : `r-${p.registroId}`)),
   );
 
-  return todos.map(({ situacaoCaixa, caixaCriadaEm: _, ...item }) => ({
+  return todos.map(({ situacaoCaixa, caixaCriadaEm, ...item }) => ({
     ...item,
     situacao: etapaItemNaCaixa(item.situacao, situacaoCaixa),
     preco: item.preco === null ? null : Number(item.preco),

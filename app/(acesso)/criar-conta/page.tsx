@@ -12,7 +12,7 @@ export default function PaginaCriarConta() {
   return (
     <TelaAcesso
       variante="criarConta"
-      saudacao="bem-vindo"
+      saudacao="boas-vindas"
       titulo={
         <>
           CRIAR

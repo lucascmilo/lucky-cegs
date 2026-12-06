@@ -20,7 +20,7 @@ export type DetalheCaixa = {
 // Pessoa com parte num item (nunca leva valores)
 export type PessoaItem = { userId: string; nome: string; user: string; versoes: string[] };
 
-export type ParteSemDonoCaixa = { id: number; membro: string | null };
+type ParteSemDonoCaixa = { id: number; membro: string | null };
 
 export type MinhaParte = {
   id: number;

@@ -10,6 +10,7 @@ import { juntarClasses } from "@/lib/classes";
 import { chamar } from "@/lib/conexao";
 import { ETAPAS_CAIXA, type EtapaCaixa, obterEtapaCaixa } from "@/lib/etapas";
 import type { AvisoEnviado, CaixaGom, JoinerOpcao } from "@/lib/planilhaCaixa";
+import { useJanelaAberta } from "@/lib/useJanela";
 import trevoFoto from "@/public/imagens/adesivo-trevo-foto.png";
 import codigoBarras from "@/public/imagens/codigo-barras.png";
 import coracaoBranco from "@/public/imagens/coracao-branco.svg";
@@ -28,12 +29,9 @@ type PropsFaixaCaixaGom = {
   joinersDaCaixa: string[];
   avisos: AvisoEnviado[];
   totalRegistros: number;
-  // ?novo=1 abre "Novo item" e ?nova=1 abre "Nova caixa" ao carregar
-  abrirNovoItem: boolean;
-  abrirNovaCaixa: boolean;
 };
 
-type Janela = "novoItem" | "novaCaixa" | "editarCaixa" | "aviso" | null;
+type Janela = "novoItem" | "novaCaixa" | "editarCaixa" | "aviso";
 
 const ORDEM_ORIGEM: Record<string, number> = {
   JP: 0,
@@ -69,14 +67,6 @@ function compararCaixasGom(a: CaixaGom, b: CaixaGom) {
   return infoA.origem.localeCompare(infoB.origem, "pt-BR");
 }
 
-// Tira só o parâmetro que abriu a janela (busca e filtro da planilha continuam no endereço)
-function limparEndereco(parametro: string) {
-  const endereco = new URL(window.location.href);
-  if (!endereco.searchParams.has(parametro)) return;
-  endereco.searchParams.delete(parametro);
-  window.history.replaceState(window.history.state, "", endereco);
-}
-
 // === Seção: Faixa amarela do topo (GOM) ===
 export default function FaixaCaixaGom({
   caixa,
@@ -85,19 +75,11 @@ export default function FaixaCaixaGom({
   joinersDaCaixa,
   avisos,
   totalRegistros,
-  abrirNovoItem,
-  abrirNovaCaixa,
 }: PropsFaixaCaixaGom) {
-  const [janela, setJanela] = useState<Janela>(
-    abrirNovaCaixa ? "novaCaixa" : abrirNovoItem ? "novoItem" : null,
+  const { janela, vez, abrir, fechar } = useJanelaAberta<Janela>(
+    `faixa-${caixa.id}`,
+    { novo: "novoItem", nova: "novaCaixa" },
   );
-  // Cada abertura monta uma janela nova (se uma anterior não desmontou ao fechar, ela não trava o botão)
-  const [vez, setVez] = useState(0);
-
-  function abrir(qual: Exclude<Janela, null>) {
-    setJanela(qual);
-    setVez((anterior) => anterior + 1);
-  }
   const [novaSituacao, setNovaSituacao] = useState<EtapaCaixa | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, iniciar] = useTransition();
@@ -128,17 +110,6 @@ export default function FaixaCaixaGom({
     return () => observador.disconnect();
   }, []);
 
-  // O ?novo=1 / ?nova=1 só serve para abrir a janela: sai do endereço na hora (se ficasse até fechar,
-  // a página atualizada depois de salvar traria o parâmetro de volta)
-  useEffect(() => {
-    limparEndereco("novo");
-    limparEndereco("nova");
-  }, []);
-
-  function fecharJanela() {
-    setJanela(null);
-  }
-
   function confirmarSituacao(situacao: EtapaCaixa) {
     iniciar(async () => {
       const resultado = await chamar(() => mudarSituacaoCaixa(caixa.id, situacao));
@@ -151,8 +122,8 @@ export default function FaixaCaixaGom({
   const caixasOrdenadas = [...caixas].sort(compararCaixasGom);
 
   return (
-    <section className="caixaTopo caixaGomTopo">
-      <div className="caixaTopo__conteudo caixaGomTopo__conteudo">
+    <section className="faixaPagina caixaTopo caixaGomTopo">
+      <div className="faixaPagina__conteudo caixaTopo__conteudo caixaGomTopo__conteudo">
         <h1 className="caixaTopo__titulo">
           <NomeCaixa nome={caixa.nome} />
         </h1>
@@ -291,7 +262,7 @@ export default function FaixaCaixaGom({
           caixa={caixa}
           caixas={caixas}
           joiners={joiners}
-          aoFechar={fecharJanela}
+          aoFechar={fechar}
           aoSalvar={mostrarAviso}
         />
       )}
@@ -303,12 +274,12 @@ export default function FaixaCaixaGom({
           nomeCaixa={caixa.nome}
           joiners={joinersDaCaixa}
           enviados={avisos}
-          aoFechar={fecharJanela}
+          aoFechar={fechar}
         />
       )}
 
       {janela === "novaCaixa" && (
-        <JanelaCaixa key={vez} caixas={caixas} aoFechar={fecharJanela} />
+        <JanelaCaixa key={vez} caixas={caixas} aoFechar={fechar} />
       )}
 
       {janela === "editarCaixa" && (
@@ -317,7 +288,7 @@ export default function FaixaCaixaGom({
           caixas={caixas}
           caixa={caixa}
           totalRegistros={totalRegistros}
-          aoFechar={fecharJanela}
+          aoFechar={fechar}
         />
       )}
     </section>

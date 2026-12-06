@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useDialogo } from "@/lib/useJanela";
 import { FotosDoItem } from "./FotoItem";
 import { IconeFechar } from "./Icones";
 import "@/estilos/componentes/JanelaConfirmar.css";
@@ -13,20 +13,15 @@ type PropsJanelaFotos = {
 // === Seção: Fotos do item (abre pela câmera nas tabelas da GOM) ===
 // Foto do item e proof da warehouse lado a lado. Fecha no X, no Esc ou clicando fora.
 export default function JanelaFotos({ item, aoFechar }: PropsJanelaFotos) {
-  const referencia = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    referencia.current?.showModal();
-  }, []);
+  const referencia = useDialogo(aoFechar);
 
   return (
     <dialog
       ref={referencia}
       className="janelaConfirmar janelaFotos"
       aria-label={`Fotos de ${item.nome}`}
-      onClose={aoFechar}
       onClick={(evento) => {
-        if (evento.target === evento.currentTarget) evento.currentTarget.close();
+        if (evento.target === evento.currentTarget) aoFechar();
       }}
     >
       <div className="janelaConfirmar__conteudo">
@@ -35,7 +30,7 @@ export default function JanelaFotos({ item, aoFechar }: PropsJanelaFotos) {
           <button
             type="button"
             className="janelaFotos__fechar"
-            onClick={() => referencia.current?.close()}
+            onClick={aoFechar}
             aria-label="Fechar fotos"
           >
             <IconeFechar aria-hidden="true" />

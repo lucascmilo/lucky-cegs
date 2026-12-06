@@ -1,0 +1,93 @@
+/* === Seção: Aviso de lista vazia === */
+.avisoVazio {
+  display: grid;
+  grid-template-columns: 290px minmax(0, 1fr);
+  overflow: hidden;
+  border: var(--borda);
+  background: var(--cor-branco);
+  box-shadow: var(--sombra-cartao);
+}
+
+.avisoVazio__arte {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 290px;
+  padding: 24px;
+  border-right: 1.5px dashed var(--cor-preto);
+  background: var(--cor-rosa-suave);
+}
+
+.avisoVazio__imagem {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 260px;
+}
+
+.avisoVazio__conteudo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 36px clamp(24px, 5%, 56px);
+}
+
+.avisoVazio__etiqueta {
+  padding: 5px 12px 4px;
+  border: var(--borda);
+  background: var(--cor-rosa-suave);
+  font-family: var(--fonte-pixel);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: var(--cor-rosa-texto);
+}
+
+.avisoVazio__titulo {
+  margin-top: 16px;
+  font-family: var(--fonte-titulo);
+  font-size: clamp(26px, var(--px-caixa) * 34, 34px);
+  font-weight: var(--peso-titulo);
+  font-stretch: var(--largura-titulo);
+  line-height: 1.05;
+}
+
+.avisoVazio__texto {
+  max-width: 440px;
+  margin-top: 10px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--cor-grafite);
+}
+
+.avisoVazio__acoes {
+  margin-top: 22px;
+}
+
+@media (max-width: 720px) {
+  .avisoVazio {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .avisoVazio__arte {
+    min-height: 0;
+    border-right: 0;
+    border-bottom: 1.5px dashed var(--cor-preto);
+  }
+
+  .avisoVazio__imagem {
+    max-height: 210px;
+  }
+
+  .avisoVazio__conteudo {
+    align-items: center;
+    padding: 28px 20px 30px;
+    text-align: center;
+  }
+
+  .avisoVazio__acoes,
+  .avisoVazio__acoes .botao {
+    width: 100%;
+  }
+}

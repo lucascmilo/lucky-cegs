@@ -62,7 +62,6 @@ export default function TelaCaixa({ caixa, caixasAbertas, itens, eu, parametros 
   const busca = textoDoParametro(parametros.busca).trim();
   const mostrar = Math.max(CARTOES_POR_VEZ, Number(textoDoParametro(parametros.mostrar)) || CARTOES_POR_VEZ);
 
-  // Monta o endereço mantendo filtro e busca (o "Ver mais" volta ao início quando eles mudam)
   function endereco(mudancas: { filtro?: Filtro; mostrar?: number; limparBusca?: boolean }) {
     const consulta = new URLSearchParams();
     const proximoFiltro = mudancas.filtro ?? filtro;

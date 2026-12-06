@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { EMAIL_PIX } from "@/lib/configuracoes";
-import { obterLinksNavegacao, type Papel } from "@/lib/navegacao";
+import { obterLinksNavegacao, TROCA_DE_PAGINA, type Papel } from "@/lib/navegacao";
 import { obterUsuarioAtual } from "@/lib/sessao";
 import coracaoRosa from "@/public/imagens/coracao-rosa.svg";
 import BotaoCopiar from "./BotaoCopiar";
@@ -14,7 +14,7 @@ function ListaLinksRodape({ papel }: { papel: Papel }) {
     <ul className="rodape__listaLinks">
       {obterLinksNavegacao(papel).map((link) => (
         <li key={link.destino}>
-          <Link href={link.destino} className="rodape__link">
+          <Link href={link.destino} transitionTypes={TROCA_DE_PAGINA} className="rodape__link">
             {link.rotulo}
           </Link>
         </li>

@@ -13,7 +13,6 @@ export type CaixaPostal = {
   id: number;
   nome: string;
   fotoId: string | null;
-  // Data em que a caixa chegou na casa da GOM
   chegouEm: string;
   // Data em que a GOM subiu a foto (null = foto ainda não chegou)
   enviadaEm: string | null;

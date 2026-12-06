@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
+import { Campo, CampoFoto, Contador, EntradaReais } from "@/componentes/CamposJanela";
 import { IconeFechar, IconeLapis } from "@/componentes/Icones";
 import JanelaConfirmar from "@/componentes/JanelaConfirmar";
+import JanelaGom from "@/componentes/JanelaGom";
 import JanelaSenhaProvisoria from "@/componentes/JanelaSenhaProvisoria";
 import { type ResultadoConta, criarContaJoiner } from "@/lib/acoesContas";
 import { juntarClasses } from "@/lib/classes";
@@ -20,9 +22,8 @@ import {
   lerNumero,
 } from "@/lib/planilhaCaixa";
 import { useAvisoAoSair } from "@/lib/useAvisoAoSair";
+import { apagarRascunho, useGuardarRascunho, useRascunho } from "@/lib/useJanela";
 import { type DadosParte, criarItem, descartarFotos, editarItem, excluirItem } from "../acoes";
-import { Campo, CampoFoto, Contador, EntradaReais } from "./CamposJanela";
-import "@/estilos/componentes/JanelaGom.css";
 
 // Com a caixa na warehouse o item pode estar nestas etapas; depois ele acompanha a caixa
 const ETAPAS_NA_WAREHOUSE: EtapaItem[] = ["esperando", "comprado", "warehouse"];
@@ -136,13 +137,10 @@ type PropsJanelaItem = {
   // Com registro, a janela edita; sem, cria um item novo
   registro?: RegistroGom;
   aoFechar: () => void;
-  // Texto do aviso que aparece na tela depois de salvar ou excluir
   aoSalvar: (aviso: string) => void;
 };
 
 // === Seção: Janela "Novo item" / "Editar item" ===
-// Fecha no X, no "Cancelar" ou no Esc; com algo mudado, pergunta antes de descartar.
-// Clicar fora não fecha (para não perder o que já foi preenchido).
 export default function JanelaItem({
   caixa,
   caixas,
@@ -152,50 +150,44 @@ export default function JanelaItem({
   aoSalvar,
 }: PropsJanelaItem) {
   const editando = Boolean(registro);
-  const referencia = useRef<HTMLDialogElement>(null);
-  const formulario = useRef<HTMLFormElement>(null);
   const idLista = useId();
 
-  const [inicial] = useState(() => estadoInicial(caixa, registro));
-  const [caixaId, setCaixaId] = useState(inicial.caixaId);
-  const [grupo, setGrupo] = useState(inicial.grupo);
-  const [situacao, setSituacao] = useState<EtapaItem>(inicial.situacao);
-  const [nome, setNome] = useState(inicial.nome);
-  const [fotoId, setFotoId] = useState(inicial.fotoId);
-  const [proofWhId, setProofWhId] = useState(inicial.proofWhId);
-  const [quantidades, setQuantidades] = useState<Quantidades>(inicial.quantidades);
-  const [peso, setPeso] = useState(inicial.peso);
-  const [compra, setCompra] = useState(inicial.compra);
-  const [tipo, setTipo] = useState(inicial.tipo);
-  const [linhas, setLinhas] = useState<Linha[]>(inicial.linhas);
+  const chaveRascunho = registro ? `item-${registro.id}` : `item-novo-${caixa.id}`;
+  const { inicial, inicio } = useRascunho(chaveRascunho, () => estadoInicial(caixa, registro));
+  const [caixaId, setCaixaId] = useState(inicio.caixaId);
+  const [grupo, setGrupo] = useState(inicio.grupo);
+  const [situacao, setSituacao] = useState<EtapaItem>(inicio.situacao);
+  const [nome, setNome] = useState(inicio.nome);
+  const [fotoId, setFotoId] = useState(inicio.fotoId);
+  const [proofWhId, setProofWhId] = useState(inicio.proofWhId);
+  const [quantidades, setQuantidades] = useState<Quantidades>(inicio.quantidades);
+  const [peso, setPeso] = useState(inicio.peso);
+  const [compra, setCompra] = useState(inicio.compra);
+  const [tipo, setTipo] = useState(inicio.tipo);
+  const [linhas, setLinhas] = useState<Linha[]>(inicio.linhas);
   // Cada linha de joiner ganha uma chave nova (a lista muda de tamanho no set)
-  const ultimaChave = useRef(inicial.linhas.length);
+  const ultimaChave = useRef(Math.max(0, ...inicio.linhas.map((linha) => linha.chave)));
   const [erros, setErros] = useState<Record<string, string>>({});
   const [erroGeral, setErroGeral] = useState<string | null>(null);
   const [salvando, iniciar] = useTransition();
-  const [descartando, setDescartando] = useState(false);
   const [excluindo, setExcluindo] = useState(false);
   const [erroExcluir, setErroExcluir] = useState<string | null>(null);
   const [apagando, iniciarExclusao] = useTransition();
 
   // Fotos que subiram nesta janela: as que não ficarem no item são apagadas do Cloudinary ao fechar
-  const fotosEnviadas = useRef(new Set<string>());
+  const [fotosEnviadas] = useState(
+    () =>
+      new Set(
+        [inicio.fotoId, inicio.proofWhId].filter(
+          (id): id is string => id !== null && id !== inicial.fotoId && id !== inicial.proofWhId,
+        ),
+      ),
+  );
   const salvou = useRef(false);
 
-  // Contas criadas por aqui entram na lista na hora
   const [joiners, setJoiners] = useState(joinersIniciais);
   const [contaCriada, setContaCriada] = useState<Extract<ResultadoConta, { ok: true }> | null>(null);
   const [criandoConta, iniciarConta] = useTransition();
-
-  useEffect(() => {
-    referencia.current?.showModal();
-  }, []);
-
-  // Depois de mostrar os erros, leva o foco ao primeiro campo com problema
-  useEffect(() => {
-    if (Object.keys(erros).length === 0) return;
-    formulario.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
-  }, [erros]);
 
   const caixaEscolhida = caixas.find((c) => String(c.id) === caixaId) ?? caixa;
   const naWarehouse = caixaEscolhida.situacao === "warehouse";
@@ -206,7 +198,6 @@ export default function JanelaItem({
     : caixaEscolhida.situacao;
   const linhasUsadas = tipo === "set" ? linhas : linhas.slice(0, 1);
 
-  // Lucro = valores dos joiners menos a compra
   const valores = linhasUsadas.map((linha) => lerNumero(linha.valor));
   const valorCompra = lerNumero(compra);
   const contaValida = [...valores, valorCompra].every((valor) => !Number.isNaN(valor));
@@ -230,14 +221,15 @@ export default function JanelaItem({
   };
   const alterado = JSON.stringify(atual) !== JSON.stringify(inicial);
   useAvisoAoSair(alterado);
+  useGuardarRascunho(chaveRascunho, atual, alterado);
 
   function mudarFoto(id: string | null) {
-    if (id) fotosEnviadas.current.add(id);
+    if (id) fotosEnviadas.add(id);
     setFotoId(id);
   }
 
   function mudarProof(id: string | null) {
-    if (id) fotosEnviadas.current.add(id);
+    if (id) fotosEnviadas.add(id);
     setProofWhId(id);
   }
 
@@ -258,20 +250,10 @@ export default function JanelaItem({
     });
   }
 
-  // Fecha e avisa a tela na hora: o evento "close" do navegador pode se perder enquanto a página atualiza
-  const jaFechou = useRef(false);
   function fechar() {
-    referencia.current?.close();
-    aoFecharJanela();
-  }
-
-  function aoFecharJanela() {
-    if (jaFechou.current) return;
-    jaFechou.current = true;
-    const usadas = salvou.current
-      ? [fotoId, proofWhId]
-      : [inicial.fotoId, inicial.proofWhId];
-    const sobrando = [...fotosEnviadas.current].filter((id) => !usadas.includes(id));
+    apagarRascunho(chaveRascunho);
+    const usadas = salvou.current ? [fotoId, proofWhId] : [inicial.fotoId, inicial.proofWhId];
+    const sobrando = [...fotosEnviadas].filter((id) => !usadas.includes(id));
     if (sobrando.length > 0) void descartarFotos(sobrando);
     aoFechar();
   }
@@ -286,12 +268,6 @@ export default function JanelaItem({
       interPago: mesmaPessoa ? original.interPago : false,
       taxaPago: mesmaPessoa ? original.taxaPago : false,
     });
-  }
-
-  function pedirParaFechar() {
-    if (salvando || apagando) return;
-    if (alterado) setDescartando(true);
-    else fechar();
   }
 
   function atualizarLinha(chave: number, mudancas: Partial<Linha>) {
@@ -391,7 +367,6 @@ export default function JanelaItem({
     });
   }
 
-  // Liga um campo à mensagem de erro dele; mexer no campo apaga o erro
   function propsErro(chave: string, id: string, descricao?: string) {
     return {
       id,
@@ -405,513 +380,453 @@ export default function JanelaItem({
   const pagantes = joinersDoItem.filter((p) => p.vendaPago || p.interPago || p.taxaPago);
 
   return (
-    <dialog
-      ref={referencia}
-      className="janelaGom"
-      aria-labelledby="titulo-janela-item"
-      onClose={aoFecharJanela}
-      onCancel={(evento) => {
-        evento.preventDefault();
-        pedirParaFechar();
-      }}
-    >
-      <form
-        ref={formulario}
-        className="janelaGom__conteudo"
-        noValidate
-        onInput={(evento) => {
-          const chave = (evento.target as HTMLElement).dataset.erro;
-          if (chave && erros[chave]) {
-            setErros((anteriores) =>
-              Object.fromEntries(Object.entries(anteriores).filter(([c]) => c !== chave)),
-            );
-          }
-        }}
-        onSubmit={(evento) => {
-          evento.preventDefault();
-          salvar();
-        }}
-      >
-        <div className="janelaGom__topo">
-          <h2 id="titulo-janela-item" className="janelaGom__titulo">
-            {editando ? "EDITAR ITEM" : "NOVO ITEM"}
-          </h2>
+    <JanelaGom
+      titulo={editando ? "EDITAR ITEM" : "NOVO ITEM"}
+      ocupado={salvando || apagando}
+      alterado={alterado}
+      tituloDescartar={editando ? "Descartar as alterações?" : "Descartar este item?"}
+      textoDescartar={
+        editando ? "O item continua como estava antes de abrir a janela." : undefined
+      }
+      erros={erros}
+      erroGeral={erroGeral}
+      rotuloEnviar={salvando ? "Salvando…" : editando ? "Salvar alterações" : "Salvar item"}
+      acaoExtra={
+        editando && (
           <button
             type="button"
-            className="janelaGom__fechar"
-            onClick={pedirParaFechar}
+            className="botao janelaGom__botao janelaGom__botaoExcluir"
+            onClick={() => {
+              setErroExcluir(null);
+              setExcluindo(true);
+            }}
             disabled={salvando || apagando}
-            aria-label="Fechar sem salvar"
           >
-            <IconeFechar tamanho={22} aria-hidden="true" />
+            Excluir item
           </button>
-        </div>
-
-        {registro && (
-          <p className="janelaGom__editando">
-            <IconeLapis tamanho={15} aria-hidden="true" />
-            Editando um registro da {caixa.nome} · alterado por último em{" "}
-            {formatadorData.format(registro.atualizadoEm)}
-          </p>
-        )}
-
-        {/* === Seção: Caixa, grupo e situação === */}
-        <div className="janelaGom__linha janelaGom__tres">
-          <Campo rotulo="Caixa" id="item-caixa" erro={erros.caixaId}>
-            <select
-              {...propsErro("caixaId", "item-caixa")}
-              className="seletorGom janelaGom__entrada"
-              value={caixaId}
-              onChange={(evento) => setCaixaId(evento.target.value)}
-            >
-              {caixas.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.nome}
-                </option>
-              ))}
-            </select>
-          </Campo>
-          <Campo rotulo="Grupo" id="item-grupo">
-            <input
-              id="item-grupo"
-              className="janelaGom__entrada"
-              value={grupo}
-              onChange={(evento) => setGrupo(evento.target.value)}
-              placeholder="Ex.: BABYMONSTER…"
-              autoComplete="off"
-              maxLength={120}
-            />
-          </Campo>
-          <Campo rotulo="Situação" id="item-situacao" erro={erros.situacao}>
-            <select
-              {...propsErro("situacao", "item-situacao")}
-              className="seletorGom janelaGom__entrada"
-              value={situacaoFinal}
-              onChange={(evento) => setSituacao(evento.target.value as EtapaItem)}
-              disabled={!naWarehouse}
-              title={
-                naWarehouse ? undefined : "Fora da warehouse, o item acompanha a etapa da caixa"
-              }
-            >
-              {naWarehouse ? (
-                ETAPAS_ITEM.filter((etapa) => ETAPAS_NA_WAREHOUSE.includes(etapa.id)).map(
-                  (etapa) => (
-                    <option key={etapa.id} value={etapa.id}>
-                      {etapa.rotulo}
-                    </option>
-                  ),
-                )
-              ) : (
-                <option value={caixaEscolhida.situacao}>
-                  {obterEtapaCaixa(caixaEscolhida.situacao).rotulo}
-                </option>
-              )}
-            </select>
-          </Campo>
-        </div>
-
-        {/* === Seção: Nome === */}
-        <div className="janelaGom__linha">
-          <Campo rotulo="Nome do item ou set" id="item-nome" erro={erros.nome}>
-            <input
-              {...propsErro("nome", "item-nome")}
-              className="janelaGom__entrada"
-              value={nome}
-              onChange={(evento) => setNome(evento.target.value)}
-              placeholder="Ex.: Harua mom units 7-set…"
-              autoComplete="off"
-              maxLength={120}
-            />
-          </Campo>
-        </div>
-
-        {/* === Seção: Fotos === */}
-        <div className="janelaGom__linha janelaGom__fotos">
-          <CampoFoto rotulo="Foto do item" pasta="itens" fotoId={fotoId} aoMudar={mudarFoto} />
-          <CampoFoto
-            rotulo="Proof da warehouse"
-            pasta="warehouse"
-            fotoId={proofWhId}
-            aoMudar={mudarProof}
-          />
-          {erros.fotos && (
-            <p className="janelaGom__erro janelaGom__inteira">{erros.fotos}</p>
+        )
+      }
+      aoFechar={fechar}
+      aoEnviar={salvar}
+      aoDigitar={(evento) => {
+        const chave = (evento.target as HTMLElement).dataset.erro;
+        if (chave && erros[chave]) {
+          setErros((anteriores) =>
+            Object.fromEntries(Object.entries(anteriores).filter(([c]) => c !== chave)),
+          );
+        }
+      }}
+      sobrepostas={
+        <>
+          {contaCriada && (
+            <JanelaSenhaProvisoria {...contaCriada} aoFechar={() => setContaCriada(null)} />
           )}
-        </div>
 
-        {/* === Seção: Quantidades === */}
-        <fieldset className="janelaGom__linha janelaGom__grupoCampos">
-          <legend className="janelaGom__rotulo">
-            Quantidade por categoria{tipo === "set" && " (total do set)"}
-          </legend>
-          <div className="janelaGom__quantidades">
-            {CATEGORIAS.map((categoria) => (
-              <Contador
-                key={categoria.id}
-                id={`item-qtd-${categoria.id}`}
-                rotulo={categoria.rotulo}
-                valor={quantidades[categoria.id]}
-                aoMudar={(valor) =>
-                  setQuantidades((anteriores) => ({ ...anteriores, [categoria.id]: valor }))
-                }
-              />
+          {excluindo && registro && (
+            <JanelaConfirmar
+              titulo="Excluir este item?"
+              rotuloConfirmar="Excluir item"
+              tom="perigo"
+              enviando={apagando}
+              erro={erroExcluir}
+              aoCancelar={() => setExcluindo(false)}
+              aoConfirmar={excluir}
+            >
+              <p>
+                <strong>{registro.nome}</strong> sai da planilha e de Meus itens.
+              </p>
+              {joinersDoItem.length > 0 && (
+                <p>
+                  {joinersDoItem.length === 1 ? "O joiner" : "Os joiners"}{" "}
+                  <strong>
+                    {[...new Set(joinersDoItem.map((p) => `@${p.user}`))].join(", ")}
+                  </strong>{" "}
+                  {joinersDoItem.length === 1 ? "recebe" : "recebem"} um aviso.
+                </p>
+              )}
+              {pagantes.length > 0 && (
+                <p>
+                  Já tem pagamento marcado (
+                  {[...new Set(pagantes.map((p) => `@${p.user}`))].join(", ")}). Combine a devolução
+                  por fora.
+                </p>
+              )}
+              <p>Não dá para desfazer.</p>
+            </JanelaConfirmar>
+          )}
+        </>
+      }
+    >
+      {registro && (
+        <p className="janelaGom__editando">
+          <IconeLapis tamanho={15} aria-hidden="true" />
+          Editando um registro da {caixa.nome} · alterado por último em{" "}
+          {formatadorData.format(registro.atualizadoEm)}
+        </p>
+      )}
+
+      {/* === Seção: Caixa, grupo e situação === */}
+      <div className="janelaGom__linha janelaGom__tres">
+        <Campo rotulo="Caixa" id="item-caixa" erro={erros.caixaId}>
+          <select
+            {...propsErro("caixaId", "item-caixa")}
+            className="seletorGom janelaGom__entrada"
+            value={caixaId}
+            onChange={(evento) => setCaixaId(evento.target.value)}
+          >
+            {caixas.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.nome}
+              </option>
             ))}
-          </div>
-          {erros.quantidades && <p className="janelaGom__erro">{erros.quantidades}</p>}
-        </fieldset>
+          </select>
+        </Campo>
+        <Campo rotulo="Grupo" id="item-grupo">
+          <input
+            id="item-grupo"
+            className="janelaGom__entrada"
+            value={grupo}
+            onChange={(evento) => setGrupo(evento.target.value)}
+            placeholder="Ex.: BABYMONSTER…"
+            autoComplete="off"
+            maxLength={120}
+          />
+        </Campo>
+        <Campo rotulo="Situação" id="item-situacao" erro={erros.situacao}>
+          <select
+            {...propsErro("situacao", "item-situacao")}
+            className="seletorGom janelaGom__entrada"
+            value={situacaoFinal}
+            onChange={(evento) => setSituacao(evento.target.value as EtapaItem)}
+            disabled={!naWarehouse}
+            title={
+              naWarehouse ? undefined : "Fora da warehouse, o item acompanha a etapa da caixa"
+            }
+          >
+            {naWarehouse ? (
+              ETAPAS_ITEM.filter((etapa) => ETAPAS_NA_WAREHOUSE.includes(etapa.id)).map(
+                (etapa) => (
+                  <option key={etapa.id} value={etapa.id}>
+                    {etapa.rotulo}
+                  </option>
+                ),
+              )
+            ) : (
+              <option value={caixaEscolhida.situacao}>
+                {obterEtapaCaixa(caixaEscolhida.situacao).rotulo}
+              </option>
+            )}
+          </select>
+        </Campo>
+      </div>
 
-        {/* === Seção: Peso, compra e lucro === */}
-        <div className="janelaGom__linha janelaGom__tres">
-          <Campo rotulo="Peso (kg)" id="item-peso" erro={erros.peso}>
-            <input
-              {...propsErro("peso", "item-peso")}
-              className="janelaGom__entrada janelaGom__entradaAlta"
-              value={peso}
-              onChange={(evento) => setPeso(evento.target.value)}
-              inputMode="decimal"
-              placeholder="0,000"
-              autoComplete="off"
-            />
-          </Campo>
-          <Campo rotulo="Valor de compra" id="item-compra" erro={erros.compra}>
-            <EntradaReais
-              {...propsErro("compra", "item-compra")}
-              valor={compra}
-              aoMudar={setCompra}
-              alta
-            />
-          </Campo>
-          <div className="janelaGom__campo">
-            <span className="janelaGom__rotulo" id="item-lucro-rotulo">
-              Lucro
-            </span>
-            <output
-              className={juntarClasses(
-                "janelaGom__lucro",
-                contaValida && lucro < 0 && "janelaGom__lucroNegativo",
-              )}
-              aria-labelledby="item-lucro-rotulo"
-              aria-live="polite"
-            >
-              {contaValida ? formatarReais(lucro) : "Confira os valores"}
-            </output>
-          </div>
-        </div>
+      {/* === Seção: Nome === */}
+      <div className="janelaGom__linha">
+        <Campo rotulo="Nome do item ou set" id="item-nome" erro={erros.nome}>
+          <input
+            {...propsErro("nome", "item-nome")}
+            className="janelaGom__entrada"
+            value={nome}
+            onChange={(evento) => setNome(evento.target.value)}
+            placeholder="Ex.: Harua mom units 7-set…"
+            autoComplete="off"
+            maxLength={120}
+          />
+        </Campo>
+      </div>
 
-        {/* === Seção: Individual ou set === */}
-        <div className="janelaGom__tipo" role="group" aria-label="Tipo do item">
-          {(
-            [
-              ["individual", "Item individual"],
-              ["set", "Set"],
-            ] as const
-          ).map(([valor, rotulo]) => (
-            <button
-              key={valor}
-              type="button"
-              className={juntarClasses(
-                "janelaGom__botaoTipo",
-                tipo === valor && "janelaGom__botaoTipoAtivo",
-              )}
-              aria-pressed={tipo === valor}
-              onClick={() => escolherTipo(valor)}
-            >
-              {rotulo}
-            </button>
+      {/* === Seção: Fotos === */}
+      <div className="janelaGom__linha janelaGom__fotos">
+        <CampoFoto rotulo="Foto do item" pasta="itens" fotoId={fotoId} aoMudar={mudarFoto} />
+        <CampoFoto
+          rotulo="Proof da warehouse"
+          pasta="warehouse"
+          fotoId={proofWhId}
+          aoMudar={mudarProof}
+        />
+        {erros.fotos && (
+          <p className="janelaGom__erro janelaGom__inteira">{erros.fotos}</p>
+        )}
+      </div>
+
+      {/* === Seção: Quantidades === */}
+      <fieldset className="janelaGom__linha janelaGom__grupoCampos">
+        <legend className="janelaGom__rotulo">
+          Quantidade por categoria{tipo === "set" && " (total do set)"}
+        </legend>
+        <div className="janelaGom__quantidades">
+          {CATEGORIAS.map((categoria) => (
+            <Contador
+              key={categoria.id}
+              id={`item-qtd-${categoria.id}`}
+              rotulo={categoria.rotulo}
+              valor={quantidades[categoria.id]}
+              aoMudar={(valor) =>
+                setQuantidades((anteriores) => ({ ...anteriores, [categoria.id]: valor }))
+              }
+            />
           ))}
         </div>
-        {erros.partes && <p className="janelaGom__erro">{erros.partes}</p>}
+        {erros.quantidades && <p className="janelaGom__erro">{erros.quantidades}</p>}
+      </fieldset>
 
-        {/* === Seção: Joiners (uma linha por pessoa; a caixinha ao lado de cada valor marca o pago) === */}
-        <datalist id={idLista}>
-          {joiners.map((joiner) => (
-            <option key={joiner.id} value={`@${joiner.user}`}>
-              {joiner.nome}
-            </option>
-          ))}
-        </datalist>
+      {/* === Seção: Peso, compra e lucro === */}
+      <div className="janelaGom__linha janelaGom__tres">
+        <Campo rotulo="Peso (kg)" id="item-peso" erro={erros.peso}>
+          <input
+            {...propsErro("peso", "item-peso")}
+            className="janelaGom__entrada janelaGom__entradaAlta"
+            value={peso}
+            onChange={(evento) => setPeso(evento.target.value)}
+            inputMode="decimal"
+            placeholder="0,000"
+            autoComplete="off"
+          />
+        </Campo>
+        <Campo rotulo="Valor de compra" id="item-compra" erro={erros.compra}>
+          <EntradaReais
+            {...propsErro("compra", "item-compra")}
+            valor={compra}
+            aoMudar={setCompra}
+            alta
+          />
+        </Campo>
+        <div className="janelaGom__campo">
+          <span className="janelaGom__rotulo" id="item-lucro-rotulo">
+            Lucro
+          </span>
+          <output
+            className={juntarClasses(
+              "janelaGom__lucro",
+              contaValida && lucro < 0 && "janelaGom__lucroNegativo",
+            )}
+            aria-labelledby="item-lucro-rotulo"
+            aria-live="polite"
+          >
+            {contaValida ? formatarReais(lucro) : "Confira os valores"}
+          </output>
+        </div>
+      </div>
 
-        <div className={juntarClasses("janelaGom__joiners", tipo === "set" && "janelaGom__joinersSet")}>
-          <div className="janelaGom__cabecalhoJoiners" aria-hidden="true">
-            <span>Joiner</span>
-            <span>Membro</span>
-            <span>Valor</span>
-            <span>Inter</span>
-            <span>Taxa</span>
-          </div>
+      {/* === Seção: Individual ou set === */}
+      <div className="janelaGom__tipo" role="group" aria-label="Tipo do item">
+        {(
+          [
+            ["individual", "Item individual"],
+            ["set", "Set"],
+          ] as const
+        ).map(([valor, rotulo]) => (
+          <button
+            key={valor}
+            type="button"
+            className={juntarClasses(
+              "janelaGom__botaoTipo",
+              tipo === valor && "janelaGom__botaoTipoAtivo",
+            )}
+            aria-pressed={tipo === valor}
+            onClick={() => escolherTipo(valor)}
+          >
+            {rotulo}
+          </button>
+        ))}
+      </div>
+      {erros.partes && <p className="janelaGom__erro">{erros.partes}</p>}
 
-          {linhasUsadas.map((linha, indice) => {
-            const chave = `partes.${indice}`;
-            const prefixo = `item-${linha.chave}`;
-            const idErros = `${prefixo}-erros`;
-            const errosLinha = ["user", "valor", "inter", "taxa", "quantidades"]
-              .map((campo) => erros[`${chave}.${campo}`])
-              .filter(Boolean);
-            const numero = tipo === "set" ? ` ${indice + 1}` : "";
+      {/* === Seção: Joiners (uma linha por pessoa; a caixinha ao lado de cada valor marca o pago) === */}
+      <datalist id={idLista}>
+        {joiners.map((joiner) => (
+          <option key={joiner.id} value={`@${joiner.user}`}>
+            {joiner.nome}
+          </option>
+        ))}
+      </datalist>
 
-            return (
-              <div key={linha.chave} className="janelaGom__joiner">
-                <div className="janelaGom__linhaJoiner">
-                  <span className="janelaGom__celula janelaGom__celulaJoiner">
-                    <span className="janelaGom__rotuloCelula" aria-hidden="true">
-                      Joiner{numero}
-                    </span>
-                    <input
-                      {...propsErro(`${chave}.user`, `${prefixo}-user`, idErros)}
-                      className="janelaGom__entrada janelaGom__entradaLinha"
-                      value={linha.user}
-                      onChange={(evento) => mudarJoiner(linha, evento.target.value)}
-                      list={idLista}
-                      placeholder="@user"
-                      aria-label={`Joiner${numero}`}
-                      autoComplete="off"
-                      autoCapitalize="none"
-                      spellCheck={false}
-                    />
+      <div className={juntarClasses("janelaGom__joiners", tipo === "set" && "janelaGom__joinersSet")}>
+        <div className="janelaGom__cabecalhoJoiners" aria-hidden="true">
+          <span>Joiner</span>
+          <span>Membro</span>
+          <span>Valor</span>
+          <span>Inter</span>
+          <span>Taxa</span>
+        </div>
+
+        {linhasUsadas.map((linha, indice) => {
+          const chave = `partes.${indice}`;
+          const prefixo = `item-${linha.chave}`;
+          const idErros = `${prefixo}-erros`;
+          const errosLinha = ["user", "valor", "inter", "taxa", "quantidades"]
+            .map((campo) => erros[`${chave}.${campo}`])
+            .filter(Boolean);
+          const numero = tipo === "set" ? ` ${indice + 1}` : "";
+
+          return (
+            <div key={linha.chave} className="janelaGom__joiner">
+              <div className="janelaGom__linhaJoiner">
+                <span className="janelaGom__celula janelaGom__celulaJoiner">
+                  <span className="janelaGom__rotuloCelula" aria-hidden="true">
+                    Joiner{numero}
                   </span>
-                  <span className="janelaGom__celula">
-                    <span className="janelaGom__rotuloCelula" aria-hidden="true">
-                      Membro
-                    </span>
-                    <input
-                      id={`${prefixo}-membro`}
-                      className="janelaGom__entrada janelaGom__entradaLinha"
-                      value={linha.membro}
-                      onChange={(evento) => atualizarLinha(linha.chave, { membro: evento.target.value })}
-                      placeholder="Ex.: Harua…"
-                      aria-label={`Membro${numero}`}
-                      autoComplete="off"
-                      maxLength={120}
-                    />
+                  <input
+                    {...propsErro(`${chave}.user`, `${prefixo}-user`, idErros)}
+                    className="janelaGom__entrada janelaGom__entradaLinha"
+                    value={linha.user}
+                    onChange={(evento) => mudarJoiner(linha, evento.target.value)}
+                    list={idLista}
+                    placeholder="@user"
+                    aria-label={`Joiner${numero}`}
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                  />
+                </span>
+                <span className="janelaGom__celula">
+                  <span className="janelaGom__rotuloCelula" aria-hidden="true">
+                    Membro
                   </span>
-                  {(
-                    [
-                      ["valor", "vendaPago", "Valor"],
-                      ["inter", "interPago", "Inter"],
-                      ["taxa", "taxaPago", "Taxa"],
-                    ] as const
-                  ).map(([campo, pago, rotulo]) => {
-                    const preenchido = Boolean(linha[campo].trim());
-                    return (
-                      <span key={campo} className="janelaGom__celula">
-                        <span className="janelaGom__rotuloCelula" aria-hidden="true">
-                          {rotulo}
-                        </span>
-                        <span className="janelaGom__valorPago">
-                          <EntradaReais
-                            {...propsErro(`${chave}.${campo}`, `${prefixo}-${campo}`, idErros)}
-                            valor={linha[campo]}
-                            aoMudar={(valor) => atualizarLinha(linha.chave, { [campo]: valor })}
-                            rotulo={`${rotulo}${numero}`}
-                            compacto
-                          />
-                          <input
-                            type="checkbox"
-                            className="janelaGom__pago"
-                            checked={preenchido && linha[pago]}
-                            disabled={!preenchido}
-                            onChange={(evento) =>
-                              atualizarLinha(linha.chave, { [pago]: evento.target.checked })
-                            }
-                            aria-label={`${rotulo}${numero} pago`}
-                            title={
-                              preenchido
-                                ? "Marcar como pago"
-                                : "Lance o valor para marcar como pago"
-                            }
-                          />
-                        </span>
+                  <input
+                    id={`${prefixo}-membro`}
+                    className="janelaGom__entrada janelaGom__entradaLinha"
+                    value={linha.membro}
+                    onChange={(evento) => atualizarLinha(linha.chave, { membro: evento.target.value })}
+                    placeholder="Ex.: Harua…"
+                    aria-label={`Membro${numero}`}
+                    autoComplete="off"
+                    maxLength={120}
+                  />
+                </span>
+                {(
+                  [
+                    ["valor", "vendaPago", "Valor"],
+                    ["inter", "interPago", "Inter"],
+                    ["taxa", "taxaPago", "Taxa"],
+                  ] as const
+                ).map(([campo, pago, rotulo]) => {
+                  const preenchido = Boolean(linha[campo].trim());
+                  return (
+                    <span key={campo} className="janelaGom__celula">
+                      <span className="janelaGom__rotuloCelula" aria-hidden="true">
+                        {rotulo}
                       </span>
-                    );
-                  })}
-                  {tipo === "set" && (
-                    <button
-                      type="button"
-                      className="janelaGom__tirarJoiner"
-                      onClick={() =>
-                        setLinhas((anteriores) => anteriores.filter((l) => l.chave !== linha.chave))
-                      }
-                      disabled={linhas.length <= 2}
-                      aria-label={`Tirar o joiner${numero}`}
-                      title={
-                        linhas.length <= 2
-                          ? "Um set precisa de pelo menos 2 joiners"
-                          : "Tirar este joiner"
-                      }
-                    >
-                      <IconeFechar tamanho={16} aria-hidden="true" />
-                    </button>
-                  )}
-                </div>
-
-                {erros[`${chave}.user`] === SEM_CONTA && (
+                      <span className="janelaGom__valorPago">
+                        <EntradaReais
+                          {...propsErro(`${chave}.${campo}`, `${prefixo}-${campo}`, idErros)}
+                          valor={linha[campo]}
+                          aoMudar={(valor) => atualizarLinha(linha.chave, { [campo]: valor })}
+                          rotulo={`${rotulo}${numero}`}
+                          compacto
+                        />
+                        <input
+                          type="checkbox"
+                          className="janelaGom__pago"
+                          checked={preenchido && linha[pago]}
+                          disabled={!preenchido}
+                          onChange={(evento) =>
+                            atualizarLinha(linha.chave, { [pago]: evento.target.checked })
+                          }
+                          aria-label={`${rotulo}${numero} pago`}
+                          title={
+                            preenchido
+                              ? "Marcar como pago"
+                              : "Lance o valor para marcar como pago"
+                          }
+                        />
+                      </span>
+                    </span>
+                  );
+                })}
+                {tipo === "set" && (
                   <button
                     type="button"
-                    className="janelaGom__criarConta"
-                    onClick={() => criarConta(linha.user, `${chave}.user`)}
-                    disabled={criandoConta}
+                    className="janelaGom__tirarJoiner"
+                    onClick={() =>
+                      setLinhas((anteriores) => anteriores.filter((l) => l.chave !== linha.chave))
+                    }
+                    disabled={linhas.length <= 2}
+                    aria-label={`Tirar o joiner${numero}`}
+                    title={
+                      linhas.length <= 2
+                        ? "Um set precisa de pelo menos 2 joiners"
+                        : "Tirar este joiner"
+                    }
                   >
-                    {criandoConta
-                      ? "Criando conta…"
-                      : `Criar conta para @${limparUser(linha.user)}`}
+                    <IconeFechar tamanho={16} aria-hidden="true" />
                   </button>
                 )}
-
-                {errosLinha.length > 0 && (
-                  <p id={idErros} className="janelaGom__erro">
-                    {errosLinha.join(" ")}
-                  </p>
-                )}
-
-                {/* Quanto do set fica com esta pessoa */}
-                {tipo === "set" && categoriasDoSet.length > 0 && (
-                  <div
-                    className="janelaGom__ficaCom"
-                    role="group"
-                    aria-label={`Quanto fica com o joiner${numero}`}
-                  >
-                    <span className="janelaGom__ficaComRotulo" aria-hidden="true">
-                      Fica com:
-                    </span>
-                    {categoriasDoSet.map((categoria) => (
-                      <Contador
-                        key={categoria.id}
-                        id={`${prefixo}-qtd-${categoria.id}`}
-                        rotulo={categoria.rotulo}
-                        sigla={categoria.sigla}
-                        valor={linha.quantidades[categoria.id]}
-                        aoMudar={(valor) =>
-                          atualizarLinha(linha.chave, {
-                            quantidades: { ...linha.quantidades, [categoria.id]: valor },
-                          })
-                        }
-                        compacto
-                      />
-                    ))}
-                  </div>
-                )}
               </div>
-            );
-          })}
 
-          {tipo === "individual" && (
-            <p className="janelaGom__ajuda">
-              Sem joiner, o item vai para Sem dono. Inter e taxa vazios ficam “a definir”.
-            </p>
-          )}
+              {erros[`${chave}.user`] === SEM_CONTA && (
+                <button
+                  type="button"
+                  className="janelaGom__criarConta"
+                  onClick={() => criarConta(linha.user, `${chave}.user`)}
+                  disabled={criandoConta}
+                >
+                  {criandoConta
+                    ? "Criando conta…"
+                    : `Criar conta para @${limparUser(linha.user)}`}
+                </button>
+              )}
 
-          {tipo === "set" && (
-            <>
-              <ConferenciaSet linhas={linhas} quantidades={quantidades} />
-              <button
-                type="button"
-                className="botao botao__contorno janelaGom__adicionarJoiner"
-                onClick={adicionarLinha}
-              >
-                + Adicionar joiner / membro
-              </button>
-            </>
-          )}
-        </div>
+              {errosLinha.length > 0 && (
+                <p id={idErros} className="janelaGom__erro">
+                  {errosLinha.join(" ")}
+                </p>
+              )}
 
-        {/* === Seção: Botões === */}
-        {erroGeral && (
-          <p className="janelaGom__erroGeral" role="alert">
-            {erroGeral}
+              {tipo === "set" && categoriasDoSet.length > 0 && (
+                <div
+                  className="janelaGom__ficaCom"
+                  role="group"
+                  aria-label={`Quanto fica com o joiner${numero}`}
+                >
+                  <span className="janelaGom__ficaComRotulo" aria-hidden="true">
+                    Fica com:
+                  </span>
+                  {categoriasDoSet.map((categoria) => (
+                    <Contador
+                      key={categoria.id}
+                      id={`${prefixo}-qtd-${categoria.id}`}
+                      rotulo={categoria.rotulo}
+                      sigla={categoria.sigla}
+                      valor={linha.quantidades[categoria.id]}
+                      aoMudar={(valor) =>
+                        atualizarLinha(linha.chave, {
+                          quantidades: { ...linha.quantidades, [categoria.id]: valor },
+                        })
+                      }
+                      compacto
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
+
+        {tipo === "individual" && (
+          <p className="janelaGom__ajuda">
+            Sem joiner, o item vai para Sem dono. Inter e taxa vazios ficam “a definir”.
           </p>
         )}
-        <div className={juntarClasses("janelaGom__botoes", editando && "janelaGom__botoesEditar")}>
-          <button
-            type="button"
-            className="botao botao__contorno janelaGom__botao"
-            onClick={pedirParaFechar}
-            disabled={salvando || apagando}
-          >
-            Cancelar
-          </button>
-          {editando && (
+
+        {tipo === "set" && (
+          <>
+            <ConferenciaSet linhas={linhas} quantidades={quantidades} />
             <button
               type="button"
-              className="botao janelaGom__botao janelaGom__botaoExcluir"
-              onClick={() => {
-                setErroExcluir(null);
-                setExcluindo(true);
-              }}
-              disabled={salvando || apagando}
+              className="botao botao__contorno janelaGom__adicionarJoiner"
+              onClick={adicionarLinha}
             >
-              Excluir item
+              + Adicionar joiner / membro
             </button>
-          )}
-          <button
-            type="submit"
-            className="botao botao__rosa janelaGom__botao janelaGom__botaoSalvar"
-            disabled={salvando || apagando}
-          >
-            {salvando ? "Salvando…" : editando ? "Salvar alterações" : "Salvar item"}
-          </button>
-        </div>
-      </form>
-
-      {contaCriada && (
-        <JanelaSenhaProvisoria {...contaCriada} aoFechar={() => setContaCriada(null)} />
-      )}
-
-      {descartando && (
-        <JanelaConfirmar
-          titulo={editando ? "Descartar as alterações?" : "Descartar este item?"}
-          rotuloConfirmar="Descartar"
-          tom="perigo"
-          enviando={false}
-          erro={null}
-          aoCancelar={() => setDescartando(false)}
-          aoConfirmar={fechar}
-        >
-          <p>
-            {editando
-              ? "O item continua como estava antes de abrir a janela."
-              : "O que foi preenchido não será salvo."}
-          </p>
-        </JanelaConfirmar>
-      )}
-
-      {excluindo && registro && (
-        <JanelaConfirmar
-          titulo="Excluir este item?"
-          rotuloConfirmar="Excluir item"
-          tom="perigo"
-          enviando={apagando}
-          erro={erroExcluir}
-          aoCancelar={() => setExcluindo(false)}
-          aoConfirmar={excluir}
-        >
-          <p>
-            <strong>{registro.nome}</strong> sai da planilha e de Meus itens.
-          </p>
-          {joinersDoItem.length > 0 && (
-            <p>
-              {joinersDoItem.length === 1 ? "O joiner" : "Os joiners"}{" "}
-              <strong>
-                {[...new Set(joinersDoItem.map((p) => `@${p.user}`))].join(", ")}
-              </strong>{" "}
-              {joinersDoItem.length === 1 ? "recebe" : "recebem"} um aviso.
-            </p>
-          )}
-          {pagantes.length > 0 && (
-            <p>
-              Já tem pagamento marcado (
-              {[...new Set(pagantes.map((p) => `@${p.user}`))].join(", ")}). Combine a devolução
-              por fora.
-            </p>
-          )}
-          <p>Não dá para desfazer.</p>
-        </JanelaConfirmar>
-      )}
-    </dialog>
+          </>
+        )}
+      </div>
+    </JanelaGom>
   );
 }
 
 // === Seção: Conferência das quantidades do set ===
-// Mostra quanto já foi dividido entre os joiners em cada categoria do set
 function ConferenciaSet({
   linhas,
   quantidades,

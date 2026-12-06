@@ -17,8 +17,8 @@ type PropsFaixaSemDono = {
 // === Seção: Faixa do topo do Sem dono (joiner e GOM) ===
 export default function FaixaSemDono({ subtitulo, gom = false, acao }: PropsFaixaSemDono) {
   return (
-    <section className={juntarClasses("semDono__faixa", gom && "semDono__faixaGom")}>
-      <div className="semDono__faixaConteudo">
+    <section className={juntarClasses("faixaPagina", gom && "semDono__faixaGom")}>
+      <div className="faixaPagina__conteudo semDono__faixaConteudo">
         <h1 className="tituloFaixa">
           <span>ITENS</span>
           <span className="tituloFaixa__rosa">sem dono</span>

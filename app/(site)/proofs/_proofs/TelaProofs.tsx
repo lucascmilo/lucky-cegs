@@ -43,8 +43,8 @@ export default function TelaProofs({ caixas, dados, joinerPedido }: PropsTelaPro
     <ProvedorDetalhes detalhes={detalhes} itemInicial={null} abaInicial="fotos" somenteFotos>
       <div className="casaGom proofsGom">
         {/* === Seção: Faixa do topo === */}
-        <section className="casaGom__faixa">
-          <div className="casaGom__faixaConteudo">
+        <section className="faixaPagina">
+          <div className="faixaPagina__conteudo casaGom__faixaConteudo">
             <h1 className="tituloFaixa">
               <span>CASA DA</span>
               <span className="tituloFaixa__rosa">

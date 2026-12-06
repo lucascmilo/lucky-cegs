@@ -26,6 +26,18 @@
   cursor: pointer;
 }
 
+@media (pointer: coarse) {
+  .textoCortado__botao {
+    position: relative;
+  }
+
+  .textoCortado__botao::before {
+    content: "";
+    position: absolute;
+    inset: -11px 0;
+  }
+}
+
 .textoCortado__botao:hover .textoCortado__linha {
   text-decoration: underline dotted;
   text-underline-offset: 0.15em;

@@ -40,7 +40,6 @@ export async function exigirUsuario(paginaAtual: string) {
 }
 
 // === Seção: Página só da GOM ===
-// Quem não é GOM volta para o início.
 export async function exigirGom(paginaAtual: string) {
   const usuario = await exigirUsuario(paginaAtual);
   if (usuario.papel !== "admin") redirect("/");

@@ -57,8 +57,6 @@ async function ConteudoCaixa({ params, searchParams }: PageProps<"/caixas/[id]">
         registros={registros}
         joiners={joiners}
         avisos={avisos}
-        abrirNovoItem={textoDoParametro(parametros.novo) === "1"}
-        abrirNovaCaixa={textoDoParametro(parametros.nova) === "1"}
         inicialPlanilha={{
           busca: textoDoParametro(parametros.busca),
           ordem: textoDoParametro(parametros.ordem),

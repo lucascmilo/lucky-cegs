@@ -25,7 +25,6 @@ type PropsTelaCasaDaGom = {
 
 // === Seção: Tela Casa da GOM ===
 export default function TelaCasaDaGom({ caixas, eu, parametros }: PropsTelaCasaDaGom) {
-  // Os detalhes dos itens já vão prontos para o navegador: a janela abre na hora
   const detalhes: Record<number, DetalheItem> = Object.fromEntries(
     caixas.flatMap((grupo) =>
       grupo.itens.map((item) => [item.id, montarDetalheItem(item, grupo.caixa.nome)]),
@@ -59,15 +58,15 @@ export default function TelaCasaDaGom({ caixas, eu, parametros }: PropsTelaCasaD
     >
       <div className="casaGom">
         {/* === Seção: Faixa do topo === */}
-        <section className="casaGom__faixa">
-          <div className="casaGom__faixaConteudo">
+        <section className="faixaPagina">
+          <div className="faixaPagina__conteudo casaGom__faixaConteudo">
             <h1 className="tituloFaixa">
               <span>CASA DA</span>
               <span className="tituloFaixa__rosa">
                 GOM<span className="casaGom__cursiva">meu fichário</span>
               </span>
             </h1>
-            <p className="tituloFaixa__subtitulo casaGom__descricao">
+            <p className="tituloFaixa__subtitulo">
               Quando a caixa chega, a GOM tira uma foto com todos os seus itens juntos. Só você e a
               GOM veem.
             </p>
@@ -98,7 +97,6 @@ export default function TelaCasaDaGom({ caixas, eu, parametros }: PropsTelaCasaD
 }
 
 // === Seção: Aviso quando nenhuma caixa chegou ainda ===
-// Um cartão-postal ainda sem foto, com o carimbo "aguardando entrega"
 function FicharioVazio() {
   return (
     <CartaoPostalVazio

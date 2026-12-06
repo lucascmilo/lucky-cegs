@@ -1,5 +1,5 @@
-import Image from "next/image";
 import Link from "next/link";
+import AvisoVazio from "@/componentes/AvisoVazio";
 import type { SemDonoGom } from "@/lib/semDonoGom";
 import modeloGomSemDono from "@/public/imagens/modelo-gom-sem-dono.png";
 import FaixaSemDono from "./FaixaSemDono";
@@ -33,29 +33,16 @@ export default function TelaSemDonoGom({ dados }: { dados: SemDonoGom }) {
         {dados.itens.length > 0 ? (
           <TabelaSemDonoGom itens={dados.itens} />
         ) : (
-          <div className="semDonoVazio" role="status">
-            <div className="semDonoVazio__arte" aria-hidden="true">
-              <Image
-                src={modeloGomSemDono}
-                alt=""
-                width={modeloGomSemDono.width}
-                height={modeloGomSemDono.height}
-                sizes="(max-width: 560px) 220px, 240px"
-                className="semDonoVazio__imagem"
-              />
-            </div>
-
-            <div className="semDonoVazio__conteudo">
-              <p className="semDonoVazio__etiqueta">TUDO JÁ TEM DONO</p>
-              <h2 className="semDonoVazio__titulo">Nenhum item sobrando</h2>
-              <p className="semDonoVazio__texto">
-                Quando um item sobrar numa caixa, ele aparece aqui com os pedidos de claim dos joiners.
-              </p>
-              <Link href="/caixas?novo=1" className="botao botao__rosa semDonoVazio__botao">
-                + Adicionar item
-              </Link>
-            </div>
-          </div>
+          <AvisoVazio
+            imagem={modeloGomSemDono}
+            etiqueta="TUDO JÁ TEM DONO"
+            titulo="Nenhum item sobrando"
+            texto="Quando um item sobrar numa caixa, ele aparece aqui com os pedidos de claim dos joiners."
+          >
+            <Link href="/caixas?novo=1" className="botao botao__rosa">
+              + Adicionar item
+            </Link>
+          </AvisoVazio>
         )}
       </div>
     </div>

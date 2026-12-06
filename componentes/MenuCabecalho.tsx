@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { juntarClasses } from "@/lib/classes";
-import { obterLinksNavegacao } from "@/lib/navegacao";
+import { obterLinksNavegacao, TROCA_DE_PAGINA } from "@/lib/navegacao";
 import type { CaixaDeEntrada } from "@/lib/notificacoes";
 import type { UsuarioAtual } from "@/lib/sessao";
 import coracaoBranco from "@/public/imagens/coracao-branco.svg";
@@ -86,6 +86,7 @@ export default function MenuCabecalho({
               <li key={link.destino}>
                 <Link
                   href={link.destino}
+                  transitionTypes={TROCA_DE_PAGINA}
                   onClick={() => setMenuAberto(false)}
                   className={juntarClasses("cabecalho__link", ativo && "cabecalho__linkAtivo")}
                   aria-current={ativo ? "page" : undefined}
@@ -116,7 +117,7 @@ export default function MenuCabecalho({
               <span className="cabecalho__avisoLogin" aria-hidden="true" />
             </span>
             <span className="cabecalho__textoConta">
-              <span className="cabecalho__rotuloConta">Entrar</span>
+              <span>Entrar</span>
               <span className="cabecalho__dicaConta">para ver suas caixas</span>
             </span>
           </Link>

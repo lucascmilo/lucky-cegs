@@ -12,7 +12,6 @@ const PASTA = "proofs";
 
 type Joiner = { caixaId: number; userId: string };
 
-// Confere o arquivo, envia e liga a foto ao joiner
 function useEnvioProof({ caixaId, userId }: Joiner) {
   const [enviando, iniciarEnvio] = useTransition();
   const [erro, setErro] = useState<string | null>(null);
@@ -38,7 +37,6 @@ function useEnvioProof({ caixaId, userId }: Joiner) {
   return { enviar, enviando, erro };
 }
 
-// Área que aceita soltar a foto, com o seletor de arquivo escondido
 function AreaSoltar({
   joiner,
   className,

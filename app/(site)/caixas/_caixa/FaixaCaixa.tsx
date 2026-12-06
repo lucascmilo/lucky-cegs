@@ -21,8 +21,8 @@ export default function FaixaCaixa({ caixa, caixasAbertas }: PropsFaixaCaixa) {
   const origem = nomeOrigem(caixa.origem);
 
   return (
-    <section className="caixaTopo">
-      <div className="caixaTopo__conteudo">
+    <section className="faixaPagina caixaTopo">
+      <div className="faixaPagina__conteudo caixaTopo__conteudo">
         {/* === Seção: Nome e origem === */}
         <h1 className="caixaTopo__titulo">
           <NomeCaixa nome={caixa.nome} />

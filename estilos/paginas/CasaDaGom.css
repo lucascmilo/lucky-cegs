@@ -9,31 +9,12 @@
 }
 
 /* === Seção: Faixa creme do topo === */
-.casaGom__faixa {
-  background: var(--cor-papel);
-  border-bottom: 1px solid var(--cor-preto);
-}
-
 .casaGom__faixaConteudo {
-  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  width: min(100% - 2 * var(--margem-lateral), var(--largura-conteudo));
   min-height: calc(var(--px-faixa) * 328);
-  margin-inline: auto;
   padding-block: 32px;
-}
-
-.casaGom__faixaConteudo::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  opacity: 0.15;
-  background-image: url("/imagens/campo-pixels.svg");
-  background-repeat: repeat;
 }
 
 .casaGom__faixaConteudo > :not(.casaGom__colagem) {

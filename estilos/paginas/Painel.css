@@ -617,7 +617,7 @@
 
 @media (max-width: 600px) {
   .faltaPagar {
-    padding-inline: 16px;
+    padding-inline: clamp(8px, 3vw, 16px);
   }
 
   .painel__proofs {
@@ -637,7 +637,12 @@
   }
 
   .faltaPagar__tabela thead th:first-child {
-    width: 30%;
+    width: 26%;
+  }
+
+  .faltaPagar__tabela td,
+  .faltaPagar__total {
+    letter-spacing: -0.04em;
   }
 
   .faltaPagar__tabela tbody th {
@@ -699,5 +704,11 @@
   .contasJoiners__botao {
     width: 100%;
     min-width: 0;
+  }
+}
+
+@media (max-width: 340px) {
+  .faltaPagar__tabela thead th:first-child {
+    width: 19%;
   }
 }

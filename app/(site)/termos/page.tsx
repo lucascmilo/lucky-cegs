@@ -18,8 +18,8 @@ export default function PaginaTermos() {
   return (
     <div className="termos">
       {/* === Seção: Faixa de título === */}
-      <section className="termos__faixa">
-        <div className="termos__faixaConteudo">
+      <section className="faixaPagina">
+        <div className="faixaPagina__conteudo termos__faixaConteudo">
           <h1 className="tituloFaixa">
             <span>TERMOS</span>
             <span className="tituloFaixa__rosa">da comunidade</span>

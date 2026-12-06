@@ -9,12 +9,6 @@
   margin-top: calc(var(--px-caixa) * 26);
 }
 
-.proofsGom .casaGom__titulo,
-.proofsGom__caixas {
-  position: relative;
-  z-index: 1;
-}
-
 .proofsGom .casaGom__foto {
   top: 12%;
   left: -4%;

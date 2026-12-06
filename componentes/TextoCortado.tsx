@@ -27,7 +27,6 @@ export default function TextoCortado({ texto }: { texto: string }) {
     return () => observador.disconnect();
   }, [texto]);
 
-  // Fecha ao clicar fora ou apertar Esc
   useEffect(() => {
     if (!aberto) return;
     function aoClicarFora(evento: PointerEvent) {

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
+import { TROCA_DE_PAGINA } from "@/lib/navegacao";
 import { obterNotificacoes } from "@/lib/notificacoes";
 import { obterUsuarioAtual } from "@/lib/sessao";
 import logoTrevo from "@/public/imagens/logo-trevo.svg";
@@ -21,7 +22,12 @@ export default function Cabecalho() {
     <header className="cabecalho">
       <div className="cabecalho__conteudo">
         {/* === Seção: Logo === */}
-        <Link href="/" className="cabecalho__logo" aria-label="Lucky Cegs, início">
+        <Link
+          href="/"
+          transitionTypes={TROCA_DE_PAGINA}
+          className="cabecalho__logo"
+          aria-label="Lucky Cegs, início"
+        >
           <Image src={logoTrevo} alt="" className="cabecalho__estrelaLogo" priority />
           <span>
             LUCKY<span className="cabecalho__logoRosa">CEGS</span>

@@ -200,14 +200,13 @@ function LinhaFicha({ titulo, descricao, aoEnviar, children, rodape }: PropsLinh
       aria-labelledby={id}
       onSubmit={(evento) => {
         aoEnviar(evento);
-        // Leva o foco para o primeiro campo com erro
         const formulario = evento.currentTarget;
         requestAnimationFrame(() =>
           formulario.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
         );
       }}
     >
-      <div className="perfil__explicacao">
+      <div>
         <h2 id={id} className="perfil__tituloLinha">
           {titulo}
         </h2>

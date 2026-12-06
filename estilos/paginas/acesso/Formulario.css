@@ -270,7 +270,7 @@
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 600px), (max-width: 1000px) and (orientation: landscape) {
   .formulario,
   .formulario__formularioEntrar {
     margin-top: 26px;

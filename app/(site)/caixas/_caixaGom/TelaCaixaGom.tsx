@@ -1,7 +1,5 @@
 "use client";
 
-import { useState } from "react";
-import AvisoFlutuante from "@/componentes/AvisoFlutuante";
 import { formatarReais } from "@/lib/formatacao";
 import {
   CATEGORIAS,
@@ -12,6 +10,7 @@ import {
   type JoinerOpcao,
   type RegistroGom,
 } from "@/lib/planilhaCaixa";
+import { useJanelaAberta } from "@/lib/useJanela";
 import FaixaCaixaGom from "./FaixaCaixaGom";
 import JanelaInterTaxaLote from "./JanelaInterTaxaLote";
 import JanelaMarcarPagoLote from "./JanelaMarcarPagoLote";
@@ -26,12 +25,8 @@ type PropsTelaCaixaGom = {
   registros: RegistroGom[];
   joiners: JoinerOpcao[];
   avisos: AvisoEnviado[];
-  abrirNovoItem: boolean;
-  abrirNovaCaixa: boolean;
   inicialPlanilha: { busca: string; ordem: string; filtro: string };
 };
-
-type JanelaLote = "interTaxa" | "marcarPago" | null;
 
 // === Seção: Caixa da GOM (resumo e planilha com todos os valores) ===
 // As keys recriam as partes com estado ao trocar de caixa (seleção e janela não passam de uma caixa para outra)
@@ -41,20 +36,15 @@ export default function TelaCaixaGom({
   registros,
   joiners,
   avisos,
-  abrirNovoItem,
-  abrirNovaCaixa,
   inicialPlanilha,
 }: PropsTelaCaixaGom) {
-  const [janelaLote, setJanelaLote] = useState<JanelaLote>(null);
-  const [vezLote, setVezLote] = useState(0);
-
-  function abrirJanelaLote(qual: Exclude<JanelaLote, null>) {
-    setJanelaLote(qual);
-    setVezLote((n) => n + 1);
-  }
+  const lote = useJanelaAberta<"interTaxa" | "marcarPago">(`lote-${caixa.id}`);
 
   const resumo = resumirCaixa(registros);
-  const joinersDaCaixa = [...new Set(registros.flatMap((r) => r.partes.map((p) => p.user)))].sort();
+  // Partes sem dono de um set vêm com o user vazio
+  const joinersDaCaixa = [...new Set(registros.flatMap((r) => r.partes.map((p) => p.user)))]
+    .filter(Boolean)
+    .sort();
 
   const quadros = [
     { rotulo: "Venda Total", valor: formatarReais(resumo.venda) },
@@ -77,8 +67,6 @@ export default function TelaCaixaGom({
         joinersDaCaixa={joinersDaCaixa}
         avisos={avisos}
         totalRegistros={registros.length}
-        abrirNovoItem={abrirNovoItem}
-        abrirNovaCaixa={abrirNovaCaixa}
       />
 
       <div className="caixaGom__conteudo">
@@ -111,14 +99,14 @@ export default function TelaCaixaGom({
               <button
                 type="button"
                 className="botao botao__contorno caixaGom__botaoLote"
-                onClick={() => abrirJanelaLote("interTaxa")}
+                onClick={() => lote.abrir("interTaxa")}
               >
                 Lançar inter e taxa
               </button>
               <button
                 type="button"
                 className="botao botao__contorno caixaGom__botaoLote"
-                onClick={() => abrirJanelaLote("marcarPago")}
+                onClick={() => lote.abrir("marcarPago")}
               >
                 Dar baixa em pagamentos
               </button>
@@ -135,27 +123,26 @@ export default function TelaCaixaGom({
         </section>
       </div>
 
-      {janelaLote === "interTaxa" && (
+      {lote.janela === "interTaxa" && (
         <JanelaInterTaxaLote
-          key={`inter-taxa-${caixa.id}-${vezLote}`}
+          key={lote.vez}
           caixaId={caixa.id}
           nomeCaixa={caixa.nome}
-          aoFechar={() => setJanelaLote(null)}
+          aoFechar={lote.fechar}
         />
       )}
 
-      {janelaLote === "marcarPago" && (
+      {lote.janela === "marcarPago" && (
         <JanelaMarcarPagoLote
-          key={`marcar-pago-${caixa.id}-${vezLote}`}
+          key={lote.vez}
           caixaId={caixa.id}
           nomeCaixa={caixa.nome}
           joiners={joiners}
           joinersDaCaixa={joinersDaCaixa}
-          aoFechar={() => setJanelaLote(null)}
+          aoFechar={lote.fechar}
         />
       )}
 
-      <AvisoFlutuante />
     </div>
   );
 }

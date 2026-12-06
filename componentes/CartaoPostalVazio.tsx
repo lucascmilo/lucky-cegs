@@ -10,7 +10,6 @@ type PropsCartaoPostalVazio = {
   cursiva: string;
   descricao: string;
   acoes: ReactNode;
-  // Foto da biblioteca que aparece na polaroide
   foto: StaticImageData;
 };
 
@@ -55,7 +54,7 @@ export default function CartaoPostalVazio({
         <div className="postal__texto">
           <p className="postal__marca">LUCKY CEGS · POST CARD CO.</p>
           <h2 className="postalVazio__titulo">{titulo}</h2>
-          <p className="postalVazio__cursiva">{cursiva}</p>
+          <p>{cursiva}</p>
           <p className="postalVazio__descricao">{descricao}</p>
           <div className="postalVazio__acoes">{acoes}</div>
         </div>

@@ -77,10 +77,10 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: max(20px, calc(var(--px-caixa) * 20));
+  height: 22px;
   padding: 0 8px;
   border-radius: var(--raio-pilula);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
 }

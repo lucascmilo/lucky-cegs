@@ -1,26 +1,11 @@
-"use client";
-
-import { useEffect, useState, ViewTransition, type ReactNode } from "react";
+import { ViewTransition, type ReactNode } from "react";
+import { TROCA_DE_PAGINA } from "@/lib/navegacao";
 
 // === Seção: Transição entre páginas ===
-// Ao trocar o conteúdo (página, filtro ou fim do carregamento), o antigo esmaece e o novo sobe de leve.
-// Quando a aba está oculta, evita iniciar a ViewTransition para não disparar InvalidStateError ("Document hidden").
+// A página antiga esmaece e a nova sobe de leve, só nos links marcados com TROCA_DE_PAGINA (menu, logo e rodapé).
+// Salvar, filtrar ou enviar uma foto também atualizam a tela, mas sem animação.
 export default function TransicaoPagina({ children }: { children: ReactNode }) {
-  const [visivel, setVisivel] = useState(true);
-
-  useEffect(() => {
-    function atualizarVisibilidade() {
-      setVisivel(document.visibilityState === "visible");
-    }
-
-    atualizarVisibilidade();
-    document.addEventListener("visibilitychange", atualizarVisibilidade);
-    return () => document.removeEventListener("visibilitychange", atualizarVisibilidade);
-  }, []);
-
-  if (!visivel) {
-    return <>{children}</>;
-  }
-
-  return <ViewTransition default="pagina-troca">{children}</ViewTransition>;
+  return (
+    <ViewTransition default={{ [TROCA_DE_PAGINA[0]]: "pagina-troca", default: "none" }}>{children}</ViewTransition>
+  );
 }

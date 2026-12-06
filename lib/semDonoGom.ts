@@ -116,7 +116,7 @@ export async function obterSemDonoGom(): Promise<SemDonoGom> {
     .orderBy(asc(claim.criadoEm));
 
   const agora = new Date();
-  const itens: ItemSemDonoGom[] = todos.map(({ caixaCriadaEm: _, ...r }) => ({
+  const itens: ItemSemDonoGom[] = todos.map(({ caixaCriadaEm, ...r }) => ({
     ...r,
     preco: r.preco === null ? null : Number(r.preco),
     pedidos: pedidos

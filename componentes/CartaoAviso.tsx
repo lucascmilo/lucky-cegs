@@ -9,9 +9,7 @@ type PropsCartaoAviso = {
   tituloRosa?: string;
   cursiva?: string;
   texto?: string;
-  // Peça da biblioteca colada na quina do cartão (cada tela usa uma diferente)
   peca: StaticImageData;
-  // Imagem exibida na coluna no lugar do selo antigo
   imagemSelo?: StaticImageData;
   children?: ReactNode;
 };

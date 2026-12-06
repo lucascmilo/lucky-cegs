@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useDialogo } from "@/lib/useJanela";
 import BotaoCopiar from "./BotaoCopiar";
 import { IconeCheck } from "./Icones";
 import "@/estilos/componentes/JanelaConfirmar.css";
@@ -21,12 +21,8 @@ export default function JanelaSenhaProvisoria({
   nova,
   aoFechar,
 }: PropsJanelaSenhaProvisoria) {
-  const referencia = useRef<HTMLDialogElement>(null);
+  const referencia = useDialogo(aoFechar);
   const endereco = typeof window === "undefined" ? "" : `${window.location.origin}/entrar`;
-
-  useEffect(() => {
-    referencia.current?.showModal();
-  }, []);
 
   const mensagem = [
     nova ? "Sua conta na Lucky Cegs foi criada!" : "Sua senha na Lucky Cegs foi redefinida.",
@@ -40,7 +36,6 @@ export default function JanelaSenhaProvisoria({
       ref={referencia}
       className="janelaConfirmar janelaSenha"
       aria-labelledby="titulo-senha-provisoria"
-      onClose={aoFechar}
     >
       <div className="janelaConfirmar__conteudo">
         <div className="janelaConfirmar__topo">
@@ -64,7 +59,7 @@ export default function JanelaSenhaProvisoria({
           <button
             type="button"
             className="botao botao__preto"
-            onClick={() => referencia.current?.close()}
+            onClick={aoFechar}
           >
             Pronto
           </button>

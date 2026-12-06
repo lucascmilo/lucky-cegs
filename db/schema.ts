@@ -4,9 +4,7 @@ import {
 import { user } from "../auth-schema";
 
 // === Seção: Enums ===
-// Situação do item (6 etapas)
 export const situacao = pgEnum("situacao", ["esperando", "comprado", "warehouse", "otw", "brasil", "casa_gom"]);
-// Situação da caixa (4 etapas)
 export const situacaoCaixa = pgEnum("situacao_caixa", ["warehouse", "otw", "brasil", "casa_gom"]);
 export const tipoRegistro = pgEnum("tipo_registro", ["individual", "set"]);
 export const statusClaim = pgEnum("status_claim", ["pedido", "aceito", "recusado"]);
@@ -132,7 +130,6 @@ export const notificacao = pgTable("notificacao", {
   userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
   tipo: tipoNotificacao("tipo").notNull(),
   texto: text("texto").notNull(),
-  // Página que abre ao clicar
   link: text("link"),
   lida: boolean("lida").notNull().default(false),
   criadaEm: timestamp("criada_em").notNull().defaultNow(),
@@ -149,3 +146,14 @@ export const avisoCaixa = pgTable("aviso_caixa", {
   enviados: integer("enviados").notNull(),
   criadoEm: timestamp("criado_em").notNull().defaultNow(),
 }, (t) => [index("aviso_caixa_idx").on(t.caixaId, t.criadoEm)]);
+
+// === Seção: Feedbacks ===
+// A GOM posta o que os joiners mandaram: um texto, um print ou os dois
+export const feedback = pgTable("feedback", {
+  id: serial("id").primaryKey(),
+  // User do twitter de quem mandou, sem @; vazio = anônimo
+  autor: text("autor"),
+  texto: text("texto"),
+  fotoId: text("foto_id"),
+  criadoEm: timestamp("criado_em").notNull().defaultNow(),
+});

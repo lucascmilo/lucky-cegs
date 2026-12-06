@@ -27,7 +27,6 @@ type PropsTelaPainel = {
 };
 
 // === Seção: Tela inicial da GOM ===
-// Mesmo hero da tela inicial, com o título e as ações da GOM
 export default function TelaPainel({ devendo, caixas, proofs, joiners }: PropsTelaPainel) {
   return (
     <>
@@ -59,7 +58,6 @@ export default function TelaPainel({ devendo, caixas, proofs, joiners }: PropsTe
           </div>
 
           <div className="inicio__colagem">
-            <span className="painel__envelope" aria-hidden="true" />
             <Image
               src={colagemPainel}
               alt="Colagem com photocards, álbuns e cacarecos"
@@ -157,7 +155,7 @@ function ProofsEmDia() {
         <Image src={polaroidsLeque} alt="" sizes="270px" className="proofsEmDia__imagem" />
       </div>
 
-      <div className="proofsEmDia__texto">
+      <div>
         <p className="proofsEmDia__etiqueta">NENHUMA FOTO ESPERANDO</p>
         <h3 className="proofsEmDia__titulo">Todas as proofs subiram</h3>
         <p className="proofsEmDia__descricao">

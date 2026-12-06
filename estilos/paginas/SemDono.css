@@ -7,33 +7,11 @@
 }
 
 /* === Seção: Faixa do topo === */
-.semDono__faixa {
-  position: relative;
-  overflow: hidden;
-  background: var(--cor-papel);
-  border-bottom: 1px solid var(--cor-preto);
-}
-
-.semDono__faixa::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  opacity: 0.15;
-  background-image: url("/imagens/campo-pixels.svg");
-  background-repeat: repeat;
-}
-
 .semDono__faixaConteudo {
-  position: relative;
-  z-index: 1;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  width: min(100% - 2 * var(--margem-lateral), var(--largura-conteudo));
   min-height: calc(var(--px-caixa) * 328);
-  margin-inline: auto;
   padding-block: 32px;
 }
 
@@ -97,6 +75,10 @@
 }
 
 /* === Seção: Conteúdo === */
+.semDono .avisoVazio {
+  margin-top: calc(var(--px-pagina) * 40);
+}
+
 .semDono__conteudo {
   width: min(100% - 2 * var(--margem-lateral), var(--largura-conteudo));
   margin-inline: auto;
@@ -365,88 +347,7 @@
   color: var(--cor-erro);
 }
 
-/* === Seção: Aviso sem itens === */
-.semDonoVazio {
-  display: grid;
-  grid-template-columns: calc(var(--px-pagina) * 300) minmax(0, 1fr);
-  overflow: hidden;
-  margin-top: calc(var(--px-pagina) * 40);
-  border: var(--borda);
-  background: var(--cor-branco);
-  box-shadow: var(--sombra-cartao);
-}
-
-.semDonoVazio__arte {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 290px;
-  padding: 24px;
-  border-right: 1.5px dashed var(--cor-preto);
-  background: var(--cor-rosa-suave);
-}
-
-.semDonoVazio__imagem {
-  display: block;
-  width: 100%;
-  max-width: 240px;
-  height: auto;
-  border: none;
-  outline: none;
-  box-shadow: none;
-  background: transparent;
-  object-fit: contain;
-}
-
-.semDonoVazio__conteudo {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  padding: 36px clamp(24px, 5%, 56px);
-}
-
-.semDonoVazio__etiqueta {
-  padding: 5px 12px 4px;
-  border: var(--borda);
-  border-radius: var(--raio-pilula);
-  background: var(--cor-rosa-suave);
-  font-family: var(--fonte-pixel);
-  font-size: 12px;
-  letter-spacing: 0.02em;
-  color: var(--cor-rosa-texto);
-}
-
-.semDonoVazio__titulo {
-  margin-top: 16px;
-  font-family: var(--fonte-titulo);
-  font-size: clamp(26px, var(--px-caixa) * 34, 34px);
-  font-weight: var(--peso-titulo);
-  font-stretch: var(--largura-titulo);
-  line-height: 1.05;
-}
-
-.semDonoVazio__texto {
-  max-width: 440px;
-  margin-top: 10px;
-  font-size: 16px;
-  font-weight: 500;
-  line-height: 1.5;
-  color: var(--cor-grafite);
-}
-
-.semDonoVazio__botao {
-  min-width: 170px;
-  min-height: 44px;
-  margin-top: 22px;
-  padding: 0 24px;
-}
-
 /* === Seção: Versão da GOM === */
-.semDono__faixaGom {
-  background: var(--cor-papel);
-}
-
 .semDono__faixaGom .semDono__faixaConteudo {
   min-height: calc(var(--px-caixa) * 350);
 }
@@ -787,30 +688,6 @@
     width: 100%;
   }
 
-  .semDonoVazio {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .semDonoVazio__arte {
-    min-height: 240px;
-    padding: 24px 20px;
-    border-right: 0;
-    border-bottom: 1.5px dashed var(--cor-preto);
-  }
-
-  .semDonoVazio__imagem {
-    max-width: 210px;
-  }
-
-  .semDonoVazio__conteudo {
-    align-items: center;
-    padding: 28px 20px 30px;
-    text-align: center;
-  }
-
-  .semDonoVazio__botao {
-    width: 100%;
-  }
 }
 
 @media (max-width: 560px) {

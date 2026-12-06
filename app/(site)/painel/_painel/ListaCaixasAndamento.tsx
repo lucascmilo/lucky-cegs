@@ -8,7 +8,6 @@ import type { CaixaAndamento } from "@/lib/painel";
 const POR_VEZ = 3;
 
 // === Seção: Caixas em andamento ===
-// Mostra 3 caixas; "Ver mais" mostra mais 3 a cada clique
 export default function ListaCaixasAndamento({ caixas }: { caixas: CaixaAndamento[] }) {
   const [mostrar, setMostrar] = useState(POR_VEZ);
   const restantes = Math.max(0, caixas.length - mostrar);

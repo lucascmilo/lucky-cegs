@@ -18,7 +18,7 @@ export default function SecaoSuasCaixas({ caixas }: { caixas: ListaCaixas }) {
             SUAS
             <span className="inicioJoiner__tituloRosa">CAIXAS</span>
           </h2>
-          <Link href="/caixas" className="botao botao__preto inicioJoiner__botaoTodas">
+          <Link href="/caixas" className="botao botao__preto">
             Todas as caixas
           </Link>
         </div>

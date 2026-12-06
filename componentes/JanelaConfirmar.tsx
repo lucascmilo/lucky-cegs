@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { IconeCoracao, IconeLixeira } from "@/componentes/Icones";
 import { juntarClasses } from "@/lib/classes";
+import { useDialogo } from "@/lib/useJanela";
 import "@/estilos/componentes/JanelaConfirmar.css";
 
 type PropsJanelaConfirmar = {
@@ -32,12 +33,11 @@ export default function JanelaConfirmar({
   aoConfirmar,
   aoCancelar,
 }: PropsJanelaConfirmar) {
-  const referencia = useRef<HTMLDialogElement>(null);
+  const referencia = useDialogo(aoCancelar);
   const temporizadorFechar = useRef<number | null>(null);
   const [fechando, setFechando] = useState(false);
 
   useEffect(() => {
-    referencia.current?.showModal();
     return () => {
       if (temporizadorFechar.current !== null) {
         window.clearTimeout(temporizadorFechar.current);
@@ -49,7 +49,6 @@ export default function JanelaConfirmar({
     if (enviando || fechando) return;
     setFechando(true);
     temporizadorFechar.current = window.setTimeout(() => {
-      referencia.current?.close();
       aoCancelar();
     }, DURACAO_FECHAR);
   }

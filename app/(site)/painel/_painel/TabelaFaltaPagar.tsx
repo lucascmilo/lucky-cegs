@@ -13,7 +13,6 @@ function Valor({ valor }: { valor: ValorDevido }) {
 }
 
 // === Seção: Tabela "Quem falta pagar" ===
-// Mostra 5 pessoas; "Ver mais" mostra mais 5 a cada clique
 export default function TabelaFaltaPagar({ pessoas }: { pessoas: JoinerDevendo[] }) {
   const [mostrar, setMostrar] = useState(POR_VEZ);
   const restantes = Math.max(0, pessoas.length - mostrar);
@@ -63,7 +62,7 @@ export default function TabelaFaltaPagar({ pessoas }: { pessoas: JoinerDevendo[]
           ))}
           {/* Com poucas pessoas, linhas em branco mantêm a folha do caderno do mesmo tamanho */}
           {Array.from({ length: Math.max(0, POR_VEZ - visiveis.length) }, (_, indice) => (
-            <tr key={`vazia-${indice}`} className="faltaPagar__linhaVazia" aria-hidden="true">
+            <tr key={`vazia-${indice}`} aria-hidden="true">
               <td colSpan={5} />
             </tr>
           ))}

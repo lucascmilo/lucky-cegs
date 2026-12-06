@@ -38,7 +38,6 @@ export async function notificar(lista: NovaNotificacao[]) {
   if (lista.length > 0) await inserirNotificacoes(lista);
 }
 
-// Contas da GOM (papel "admin")
 export async function obterIdsDaGom() {
   const linhas = await db.select({ id: user.id }).from(user).where(eq(user.role, "admin"));
   return linhas.map((linha) => linha.id);

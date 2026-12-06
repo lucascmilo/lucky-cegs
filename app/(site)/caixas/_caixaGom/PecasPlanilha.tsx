@@ -60,7 +60,6 @@ export function CelulasQuantidade({ quantidades }: { quantidades: Quantidades })
       key={categoria.id}
       data-rotulo={categoria.sigla}
       className={juntarClasses(
-        "planilhaGom__qtd",
         quantidades[categoria.id] === 0 && "planilhaGom__zero",
       )}
     >

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import "@/estilos/componentes/AvisosTela.css";
 
 function inscrever(avisar: () => void) {
@@ -20,21 +20,12 @@ export default function AvisoConexao() {
     () => navigator.onLine,
     () => true,
   );
-  const esteveOffline = useRef(false);
+  const [onlineAntes, setOnlineAntes] = useState(true);
   const [voltou, setVoltou] = useState(false);
-
-  useEffect(() => {
-    if (!online) {
-      esteveOffline.current = true;
-      setVoltou(false);
-      return;
-    }
-
-    if (esteveOffline.current) {
-      esteveOffline.current = false;
-      setVoltou(true);
-    }
-  }, [online]);
+  if (online !== onlineAntes) {
+    setOnlineAntes(online);
+    setVoltou(online);
+  }
 
   useEffect(() => {
     if (!voltou) return;
