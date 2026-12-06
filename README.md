@@ -25,7 +25,7 @@ Depois de alterar `db/schema.ts`, aplique no banco com `npx drizzle-kit push`.
 | `app/(site)/` | Páginas com barra superior, cabeçalho e rodapé. As partes de cada página ficam na pasta `_nome` e as ações do servidor em `acoes.ts` |
 | `app/(site)/_inicio/` | Partes da tela inicial (hero, ações do visitante e do joiner, seções do joiner) |
 | `app/(site)/caixas/` | Tela de caixas: `_caixa/` é a do joiner e `_caixaGom/` é a da GOM (planilha e janelas) |
-| `app/(site)/feedbacks/` | Mural de feedbacks: todos leem, a GOM adiciona, edita e exclui |
+| `app/(site)/feedbacks/` | Mural de feedbacks: todos leem, a GOM adiciona e exclui (cada feedback é uma imagem) |
 | `app/(site)/painel/`, `app/(site)/proofs/` | Páginas só da GOM |
 | `app/not-found.tsx` | Página não encontrada (404) |
 | `app/(acesso)/` | Telas de Entrar e Criar conta (colagem + cartão-postal) |

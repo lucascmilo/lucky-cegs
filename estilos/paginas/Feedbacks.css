@@ -29,6 +29,13 @@
   margin-top: 24px;
 }
 
+.feedbacks__erro {
+  margin-top: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--cor-erro);
+}
+
 .feedbacks__colagem {
   position: relative;
   flex: none;
@@ -73,16 +80,11 @@
 /* === Seção: Mural === */
 .feedbacks__mural {
   --vao: 24px;
-  columns: 3 290px;
+  columns: 4;
   column-gap: var(--vao);
   margin: 0 0 calc(-1 * var(--vao));
   padding: 0;
   list-style: none;
-}
-
-.feedbacks__mural > li {
-  padding-bottom: var(--vao);
-  break-inside: avoid;
 }
 
 .feedbacks__verMais {
@@ -92,105 +94,38 @@
   margin: 40px auto 0;
 }
 
-/* === Seção: Cartão de um feedback === */
+/* === Seção: Uma imagem do mural === */
 .cartaoFeedback {
-  display: flex;
-  flex-direction: column;
-  border: var(--borda);
-  background: var(--cor-branco);
-  box-shadow: var(--sombra-cartao);
+  position: relative;
+  margin-bottom: var(--vao);
+  break-inside: avoid;
 }
 
 .cartaoFeedback__foto {
-  aspect-ratio: 4 / 3;
-  border: 0;
-  border-bottom: var(--borda);
-}
-
-/* O print de conversa começa pelo alto */
-.cartaoFeedback__foto .fotoItem__imagem {
-  object-position: top;
-}
-
-.cartaoFeedback__texto {
-  position: relative;
-  flex: 1;
-  margin: 0;
-  padding: 50px 22px 22px;
-  font-size: 16px;
-  font-weight: 500;
-  line-height: 1.55;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
-
-.cartaoFeedback__texto::before {
-  content: "“";
-  position: absolute;
-  top: 14px;
-  left: 18px;
-  font-family: var(--fonte-titulo);
-  font-size: 64px;
-  font-weight: var(--peso-titulo);
-  line-height: 1;
-  color: var(--cor-rosa);
-}
-
-.cartaoFeedback__rodape {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: auto;
-  padding: 14px 16px 14px 22px;
-  border-top: 1.5px dashed var(--cor-preto);
-  background: var(--cor-creme);
-}
-
-.cartaoFeedback__foto + .cartaoFeedback__rodape {
-  border-top: 0;
-}
-
-.cartaoFeedback__inicial {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 38px;
-  height: 38px;
   border: var(--borda);
-  background: var(--cor-rosa);
-  font-size: 16px;
-  font-weight: 800;
+  box-shadow: var(--sombra-cartao);
 }
 
-.cartaoFeedback__quem {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-  line-height: 1.3;
+.cartaoFeedback__foto .fotoItem__imagem {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
-.cartaoFeedback__autor {
-  overflow: hidden;
-  font-size: 15px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+/* Ampliada, a janela tem o tamanho da imagem (print de celular é alto e estreito) */
+.cartaoFeedback__foto .fotoItem__janela {
+  width: fit-content;
 }
 
-.cartaoFeedback__data {
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  color: var(--cor-texto-suave);
+.cartaoFeedback__foto .fotoItem__ampliada {
+  width: auto;
+  max-width: min(92vw, 1000px);
 }
 
-/* === Seção: Botões da GOM no cartão === */
-.cartaoFeedback__acoes {
-  display: flex;
-  flex: none;
-  gap: 8px;
-}
-
-.cartaoFeedback__botao {
+.cartaoFeedback__excluir {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
   display: grid;
   place-items: center;
   width: 40px;
@@ -201,31 +136,30 @@
   transition: background-color 0.15s ease;
 }
 
-.cartaoFeedback__botao:hover {
+.cartaoFeedback__excluir:hover {
   background: var(--cor-rosa-claro);
 }
 
 @media (pointer: coarse) {
-  .cartaoFeedback__botao {
+  .cartaoFeedback__excluir {
     width: 44px;
     height: 44px;
   }
 }
 
-/* === Seção: Janela de feedback === */
-.janelaGom.janelaFeedback {
-  width: min(100% - 2 * var(--margem-lateral), 640px);
-}
-
-.janelaGom__entrada.janelaFeedback__texto {
-  min-height: 150px;
-  padding-block: 12px;
-  line-height: 1.5;
-  resize: vertical;
-}
-
 /* === Seção: Responsivo === */
+@media (max-width: 1000px) {
+  .feedbacks__mural {
+    columns: 3;
+  }
+}
+
 @media (max-width: 720px) {
+  .feedbacks__mural {
+    --vao: 14px;
+    columns: 2;
+  }
+
   .feedbacks__faixaConteudo {
     flex-direction: column;
     align-items: stretch;

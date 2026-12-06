@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 // === Seção: Página de feedbacks ===
-// Qualquer pessoa lê o mural; só a GOM adiciona, edita e exclui.
+// Qualquer pessoa vê o mural; só a GOM adiciona e exclui.
 export default function PaginaFeedbacks(props: PageProps<"/feedbacks">) {
   return (
     <Suspense fallback={<EsqueletoPagina tipo="cartoes" />}>

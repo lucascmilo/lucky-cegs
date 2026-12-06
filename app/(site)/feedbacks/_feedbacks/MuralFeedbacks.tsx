@@ -9,21 +9,27 @@ type PropsMuralFeedbacks = {
   feedbacks: Feedback[];
   // Quantos mostrar (vem do endereço); 0 = a primeira leva
   mostrar: number;
-  // Botões da GOM em cada cartão
-  acoes?: (feedback: Feedback) => ReactNode;
+  // Botão da GOM em cada imagem
+  acao?: (feedback: Feedback, numero: number) => ReactNode;
 };
 
-// === Seção: Mural com os cartões ===
-export default function MuralFeedbacks({ feedbacks, mostrar, acoes }: PropsMuralFeedbacks) {
+// === Seção: Mural com as imagens ===
+export default function MuralFeedbacks({ feedbacks, mostrar, acao }: PropsMuralFeedbacks) {
   const quantos = Math.max(POR_VEZ, mostrar);
   const restantes = feedbacks.length - quantos;
 
   return (
     <>
       <ul className="feedbacks__mural">
-        {feedbacks.slice(0, quantos).map((feedback) => (
-          <li key={feedback.id}>
-            <CartaoFeedback feedback={feedback} acoes={acoes?.(feedback)} />
+        {feedbacks.slice(0, quantos).map((feedback, indice) => (
+          <li key={feedback.id} className="cartaoFeedback">
+            <FotoItem
+              publicId={feedback.fotoId}
+              descricao={`Feedback ${indice + 1}`}
+              className="cartaoFeedback__foto"
+              inteira
+            />
+            {acao?.(feedback, indice + 1)}
           </li>
         ))}
       </ul>
@@ -37,34 +43,5 @@ export default function MuralFeedbacks({ feedbacks, mostrar, acoes }: PropsMural
         </Link>
       )}
     </>
-  );
-}
-
-// === Seção: Um feedback ===
-function CartaoFeedback({ feedback, acoes }: { feedback: Feedback; acoes: ReactNode }) {
-  const { autor, texto, fotoId, data } = feedback;
-
-  return (
-    <article className="cartaoFeedback">
-      {fotoId && (
-        <FotoItem
-          publicId={fotoId}
-          descricao={autor ? `Print do feedback de @${autor}` : "Print de um feedback"}
-          className="cartaoFeedback__foto"
-        />
-      )}
-      {texto && <blockquote className="cartaoFeedback__texto">{texto}</blockquote>}
-
-      <footer className="cartaoFeedback__rodape">
-        <span className="cartaoFeedback__inicial" aria-hidden="true">
-          {autor ? autor.charAt(0).toUpperCase() : "♥"}
-        </span>
-        <span className="cartaoFeedback__quem">
-          <strong className="cartaoFeedback__autor">{autor ? `@${autor}` : "joiner"}</strong>
-          <span className="cartaoFeedback__data">{data}</span>
-        </span>
-        {acoes}
-      </footer>
-    </article>
   );
 }

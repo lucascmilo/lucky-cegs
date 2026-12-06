@@ -1,7 +1,7 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 import coracaoFoto from "@/public/imagens/adesivo-coracao-foto.png";
-import trevoRosa from "@/public/imagens/adesivo-trevo-rosa.png";
+import trevoPreto from "@/public/imagens/adesivo-trevo-preto.png";
 import polaroids from "@/public/imagens/polaroids-leque.png";
 
 // === Seção: Faixa do topo dos feedbacks ===
@@ -22,7 +22,7 @@ export default function FaixaFeedbacks({ subtitulo, acao }: { subtitulo: string;
           <span className="feedbacks__quadrado fundoTrevosRosa" />
           <Image src={polaroids} alt="" sizes="220px" className="feedbacks__polaroids" priority />
           <Image src={coracaoFoto} alt="" sizes="100px" className="feedbacks__coracao" />
-          <Image src={trevoRosa} alt="" sizes="70px" className="feedbacks__trevo" />
+          <Image src={trevoPreto} alt="" sizes="70px" className="feedbacks__trevo" />
         </div>
       </div>
     </section>

@@ -148,12 +148,9 @@ export const avisoCaixa = pgTable("aviso_caixa", {
 }, (t) => [index("aviso_caixa_idx").on(t.caixaId, t.criadoEm)]);
 
 // === Seção: Feedbacks ===
-// A GOM posta o que os joiners mandaram: um texto, um print ou os dois
+// Cada feedback é só uma imagem; a data serve para a ordem do mural
 export const feedback = pgTable("feedback", {
   id: serial("id").primaryKey(),
-  // User do twitter de quem mandou, sem @; vazio = anônimo
-  autor: text("autor"),
-  texto: text("texto"),
-  fotoId: text("foto_id"),
+  fotoId: text("foto_id").notNull(),
   criadoEm: timestamp("criado_em").notNull().defaultNow(),
 });

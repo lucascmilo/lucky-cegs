@@ -10,11 +10,13 @@ type PropsFotoItem = {
   publicId: string | null;
   descricao: string;
   className?: string;
+  // Mostra a imagem toda, na proporção dela, em vez de cortar para caber no espaço
+  inteira?: boolean;
 };
 
 // === Seção: Foto do item com lupa ===
 // A lupa abre a foto grande por cima da tela (fecha no X, no Esc ou clicando fora).
-export default function FotoItem({ publicId, descricao, className }: PropsFotoItem) {
+export default function FotoItem({ publicId, descricao, className, inteira }: PropsFotoItem) {
   const referenciaJanela = useRef<HTMLDialogElement>(null);
 
   if (!publicId) {
@@ -30,8 +32,9 @@ export default function FotoItem({ publicId, descricao, className }: PropsFotoIt
       <CldImage
         src={publicId}
         alt={descricao}
-        fill
-        sizes="300px"
+        {...(inteira
+          ? { width: 900, height: 1200, sizes: "(max-width: 720px) 46vw, 340px", loading: "eager" as const }
+          : { fill: true, sizes: "300px" })}
         className="fotoItem__imagem"
       />
       <button
