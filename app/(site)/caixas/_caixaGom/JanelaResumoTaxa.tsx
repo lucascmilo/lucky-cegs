@@ -11,7 +11,7 @@ type PropsJanelaResumoTaxa = {
   aoFechar: () => void;
 };
 
-// === Seção: Janela "Resumo p/ taxa" ===
+// === Seção: Janela "Resumo" ===
 // Mostra o texto para conferir; o .txt só baixa no botão "Baixar .txt"
 export default function JanelaResumoTaxa({ nomeCaixa, texto, aoFechar }: PropsJanelaResumoTaxa) {
   const [copiado, setCopiado] = useState(false);
@@ -35,7 +35,7 @@ export default function JanelaResumoTaxa({ nomeCaixa, texto, aoFechar }: PropsJa
 
   return (
     <JanelaGom
-      titulo="RESUMO P/ TAXA"
+      titulo="RESUMO"
       className="resumoTaxa"
       ocupado={false}
       alterado={false}
@@ -45,7 +45,7 @@ export default function JanelaResumoTaxa({ nomeCaixa, texto, aoFechar }: PropsJa
       aoFechar={aoFechar}
       aoEnviar={() => {}}
     >
-      <pre className="resumoTaxa__texto" tabIndex={0} aria-label={`Resumo p/ taxa da ${nomeCaixa}`}>
+      <pre className="resumoTaxa__texto" tabIndex={0} aria-label={`Resumo da ${nomeCaixa}`}>
         {texto}
       </pre>
       <div className="resumoTaxa__acoes">

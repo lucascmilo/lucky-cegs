@@ -309,7 +309,7 @@
   font-size: max(14px, var(--px-caixa) * 15);
 }
 
-/* === Seção: Janela "Resumo p/ taxa" === */
+/* === Seção: Janela "Resumo" === */
 .janelaGom.resumoTaxa {
   width: min(100% - 2 * var(--margem-lateral), 620px);
 }

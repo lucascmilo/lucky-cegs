@@ -1,7 +1,7 @@
 import { formatarReais } from "@/lib/formatacao";
 import { formatarPeso, type Categoria, type Quantidades, type RegistroGom } from "@/lib/planilhaCaixa";
 
-// Texto curto para calcular a taxa da caixa: totais por categoria, álbuns e itens pelo nome e uma linha por comprador.
+// Texto curto para calcular a taxa e o inter da caixa: totais por categoria, álbuns e itens pelo nome e uma linha por comprador.
 // Só leva o que a conta precisa: nada de valores de venda, compra, pagamentos ou ids.
 
 // === Seção: Categorias oficiais, na ordem do resumo ===
@@ -98,7 +98,7 @@ function listaComQuantidade(titulo: string, itens: { nome: string; qtd: number }
 
 // === Seção: Texto do resumo ===
 export function montarResumoTaxa(nomeCaixa: string, registros: RegistroGom[]) {
-  const linhas = [`RESUMO P/ TAXA · ${nomeCaixa}`];
+  const linhas = [`RESUMO · ${nomeCaixa}`];
 
   const pesos = registros.filter((r) => r.pesoKg !== null);
   if (pesos.length > 0) linhas.push(`Peso total: ${formatarPeso(pesos.reduce((t, r) => t + (r.pesoKg ?? 0), 0))}`);
@@ -165,7 +165,7 @@ export function nomeArquivoResumo(nomeCaixa: string) {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
-  return `resumo-taxa-${base || "caixa"}.txt`;
+  return `resumo-${base || "caixa"}.txt`;
 }
 
 // Baixa no navegador; quebras de linha do Windows para abrir certo no Bloco de Notas
