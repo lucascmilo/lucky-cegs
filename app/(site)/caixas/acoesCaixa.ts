@@ -8,8 +8,10 @@ import { db } from "@/db";
 import { avisoCaixa, caixa, parte, proofGom, registro, situacaoCaixa } from "@/db/schema";
 import { ORIGENS, TAMANHO_MAXIMO_AVISO } from "@/lib/configuracoes";
 import type { EtapaCaixa } from "@/lib/etapas";
-import { inserirNotificacoes } from "@/lib/notificacoes";
+import { formatarReais } from "@/lib/formatacao";
+import { type NovaNotificacao, inserirNotificacoes } from "@/lib/notificacoes";
 import { calcularValorParte, CATEGORIAS_LOTE, chaveAlbum, type Unitarios } from "@/lib/loteInterTaxa";
+import { ERRO_NUMERO_CAIXA, limparNumeroCaixa, numeroCaixaValido } from "@/lib/nomeCaixa";
 import { lerNumero } from "@/lib/planilhaCaixa";
 import { obterUsuarioAtual } from "@/lib/sessao";
 
@@ -51,11 +53,8 @@ function deCentavos(centavos: number): string {
 
 async function conferirCaixa(dados: DadosCaixa, idAtual?: number) {
   const erros: Record<string, string> = {};
-  const numeroLimpo = dados.numero.trim();
-  const numero = Number(numeroLimpo);
-  if (!/^\d{1,4}$/.test(numeroLimpo) || numero < 1) {
-    erros.numero = "Use o número da caixa, como 7.";
-  }
+  const numero = limparNumeroCaixa(dados.numero, dados.origem);
+  if (!numeroCaixaValido(numero)) erros.numero = ERRO_NUMERO_CAIXA;
   if (!(dados.origem in ORIGENS)) erros.origem = "Escolha a origem.";
   if (!situacaoCaixa.enumValues.includes(dados.situacao)) erros.situacao = "Escolha a situação.";
   const abertura = dados.abertura.trim();
@@ -221,7 +220,7 @@ export async function aplicarInterTaxaLote(caixaId: number, entrada: EntradaLote
   }
 
   const [dadosCaixa] = await db
-    .select({ id: caixa.id, valoresLote: caixa.valoresLote })
+    .select({ id: caixa.id, nome: caixa.nome, valoresLote: caixa.valoresLote })
     .from(caixa)
     .where(eq(caixa.id, caixaId));
   if (!dadosCaixa) return { ok: false, erro: "Caixa não encontrada." };
@@ -268,6 +267,8 @@ export async function aplicarInterTaxaLote(caixaId: number, entrada: EntradaLote
   const paraCentavosOuNulo = (valor: string | null) => (valor === null ? null : paraCentavos(Number(valor)));
 
   const operacoes: BatchItem<"pg">[] = [];
+  // Por joiner: se o inter/taxa de algum item mudou e quanto fica o total dele na caixa (para um aviso só)
+  const porJoiner = new Map<string, { interMudou: boolean; taxaMudou: boolean; inter: number; taxa: number }>();
   // Só as partes com dono recebem valor; num set com partes sem dono, as que já têm dono entram normalmente
   for (const p of partesDaCaixa) {
     if (!p.userId) continue;
@@ -288,7 +289,34 @@ export async function aplicarInterTaxaLote(caixaId: number, entrada: EntradaLote
     if (Object.keys(mudancas).length > 0) {
       operacoes.push(db.update(parte).set(mudancas).where(eq(parte.id, p.parteId)));
     }
+    const joiner = porJoiner.get(p.userId) ?? { interMudou: false, taxaMudou: false, inter: 0, taxa: 0 };
+    joiner.interMudou ||= mudancas.inter !== undefined;
+    joiner.taxaMudou ||= mudancas.taxa !== undefined;
+    joiner.inter += (mudancas.inter !== undefined ? interNovo : interAtual) ?? 0;
+    joiner.taxa += (mudancas.taxa !== undefined ? taxaNova : taxaAtual) ?? 0;
+    porJoiner.set(p.userId, joiner);
   }
+  const partesAtualizadas = operacoes.length;
+
+  // === Avisos aos joiners: um por pessoa, só para quem teve algum valor adicionado ou alterado ===
+  const avisos: NovaNotificacao[] = [];
+  for (const [userId, j] of porJoiner) {
+    if (!j.interMudou && !j.taxaMudou) continue;
+    const reais = (centavos: number) => formatarReais(centavos / 100);
+    const texto =
+      j.interMudou && j.taxaMudou
+        ? `O frete inter e a taxa da ${dadosCaixa.nome} foram atualizados: frete ${reais(j.inter)} e taxa ${reais(j.taxa)} no total.`
+        : j.interMudou
+          ? `O frete inter da ${dadosCaixa.nome} foi atualizado: ${reais(j.inter)} no total.`
+          : `A taxa da ${dadosCaixa.nome} foi atualizada: ${reais(j.taxa)} no total.`;
+    avisos.push({
+      userId,
+      tipo: j.interMudou ? "frete" : "taxa",
+      texto: `${texto} O valor já está em Meus itens.`,
+      link: "/meus-itens",
+    });
+  }
+  if (avisos.length > 0) operacoes.push(inserirNotificacoes(avisos));
 
   // Guarda os valores por unidade para a próxima vez (os campos em branco continuam com o último lançado)
   operacoes.push(
@@ -305,7 +333,7 @@ export async function aplicarInterTaxaLote(caixaId: number, entrada: EntradaLote
   await db.batch(operacoes as [BatchItem<"pg">, ...BatchItem<"pg">[]]);
 
   refresh();
-  return { ok: true, atualizadas: operacoes.length - 1 };
+  return { ok: true, atualizadas: partesAtualizadas };
 }
 
 // === Seção: Marcar como pago o frete inter e/ou taxa de um joiner numa caixa ===

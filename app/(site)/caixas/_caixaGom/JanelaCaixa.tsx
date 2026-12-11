@@ -15,19 +15,13 @@ import { useAvisoAoSair } from "@/lib/useAvisoAoSair";
 import { apagarRascunho, useGuardarRascunho, useRascunho } from "@/lib/useJanela";
 import codigoBarras from "@/public/imagens/codigo-barras.png";
 import { criarCaixa, editarCaixa, excluirCaixa } from "../acoesCaixa";
+import { ERRO_NUMERO_CAIXA, lerNomeCaixa, limparNumeroCaixa, numeroCaixaValido, numerosDoNome } from "@/lib/nomeCaixa";
 
 const SIGLAS = Object.keys(ORIGENS);
-const PADRAO_NOME = /^caixa\s+(\d+)\s+([a-z]{2})$/i;
-
-// "Caixa 7 JP" → { numero: 7, sigla: "JP" }
-function lerNome(nome: string) {
-  const partes = PADRAO_NOME.exec(nome.trim());
-  return partes ? { numero: Number(partes[1]), sigla: partes[2].toUpperCase() } : null;
-}
-
+// Próximo número inteiro da origem (depois da 5.1 vem a 6)
 function proximoNumero(caixas: CaixaGom[], sigla: string) {
-  const usados = caixas.map((c) => lerNome(c.nome)).filter((lido) => lido?.sigla === sigla);
-  return Math.max(0, ...usados.map((lido) => lido!.numero)) + 1;
+  const usados = caixas.map((c) => lerNomeCaixa(c.nome)).filter((lido) => lido?.sigla === sigla);
+  return Math.max(0, ...usados.map((lido) => numerosDoNome(lido!.numero)[0] ?? 0)) + 1;
 }
 
 function hojeEmSaoPaulo() {
@@ -55,7 +49,7 @@ export default function JanelaCaixa({
 
   const chaveRascunho = caixa ? `caixa-${caixa.id}` : "caixa-nova";
   const { inicial, inicio } = useRascunho(chaveRascunho, () => {
-    const lido = caixa ? lerNome(caixa.nome) : null;
+    const lido = caixa ? lerNomeCaixa(caixa.nome) : null;
     const origem =
       caixa?.origem && SIGLAS.includes(caixa.origem) ? caixa.origem : (lido?.sigla ?? "JP");
     return {
@@ -88,7 +82,8 @@ export default function JanelaCaixa({
   useAvisoAoSair(alterado);
   useGuardarRascunho(chaveRascunho, atual, alterado);
 
-  const nome = `Caixa ${numero.trim() || "?"} ${origem}`;
+  const numeroLimpo = limparNumeroCaixa(numero, origem);
+  const nome = `Caixa ${numeroLimpo || "?"} ${origem}`;
   const repetida = caixas.some(
     (c) => c.id !== caixa?.id && c.nome.toLowerCase() === nome.toLowerCase(),
   );
@@ -108,8 +103,8 @@ export default function JanelaCaixa({
   function salvar() {
     setErroGeral(null);
     const encontrados: Record<string, string> = {};
-    if (!/^\d{1,4}$/.test(numero.trim()) || Number(numero) < 1) {
-      encontrados.numero = "Use o número da caixa, como 7.";
+    if (!numeroCaixaValido(numeroLimpo)) {
+      encontrados.numero = ERRO_NUMERO_CAIXA;
     } else if (repetida) {
       encontrados.numero = `Já existe a ${nome}.`;
     }
@@ -117,7 +112,7 @@ export default function JanelaCaixa({
     setErros(encontrados);
     if (Object.keys(encontrados).length > 0) return;
 
-    const dados = { numero: numero.trim(), origem, situacao, abertura, observacao };
+    const dados = { numero: numeroLimpo, origem, situacao, abertura, observacao };
     iniciar(async () => {
       const resultado = caixa
         ? await chamar(() => editarCaixa(caixa.id, dados))
@@ -224,13 +219,14 @@ export default function JanelaCaixa({
           <input
             {...propsErro("numero", "caixa-numero")}
             className="janelaCaixa__numero"
+            // Cresce com o texto (ex.: 5.1-A), sem passar da largura do campo
+            style={{ width: `${Math.min(16, Math.max(3, numero.length) + 2.5)}ch` }}
             value={numero}
             onChange={(evento) => {
-              setNumero(evento.target.value.replace(/\D/g, "").slice(0, 4));
+              setNumero(evento.target.value.slice(0, 30));
               setNumeroMexido(true);
               apagarErro("numero");
             }}
-            inputMode="numeric"
             autoComplete="off"
             aria-label="Número da caixa"
           />

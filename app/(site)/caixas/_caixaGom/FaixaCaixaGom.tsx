@@ -20,6 +20,7 @@ import { mudarSituacaoCaixa } from "../acoes";
 import JanelaAviso from "./JanelaAviso";
 import JanelaCaixa from "./JanelaCaixa";
 import JanelaItem from "./JanelaItem";
+import { compararNumeros, numerosDoNome } from "@/lib/nomeCaixa";
 
 type PropsFaixaCaixaGom = {
   caixa: CaixaGom;
@@ -41,8 +42,9 @@ const ORDEM_ORIGEM: Record<string, number> = {
 };
 
 function analisarCaixaOrdenacao(item: CaixaGom) {
-  const correspondencia = item.nome.match(/(\d+)/);
-  const numero = correspondencia ? Number(correspondencia[1]) : Number.MAX_SAFE_INTEGER;
+  // "Caixa 5.1 JP" → [5, 1]; sem número vai para o fim
+  const numeros = numerosDoNome(item.nome);
+  const numero = numeros.length > 0 ? numeros : [Number.MAX_SAFE_INTEGER];
 
   const origemBruta =
     (item as CaixaGom & { origem?: string }).origem ??
@@ -58,9 +60,8 @@ function compararCaixasGom(a: CaixaGom, b: CaixaGom) {
   const infoA = analisarCaixaOrdenacao(a);
   const infoB = analisarCaixaOrdenacao(b);
 
-  if (infoA.numero !== infoB.numero) {
-    return infoA.numero - infoB.numero;
-  }
+  const porNumero = compararNumeros(infoA.numero, infoB.numero);
+  if (porNumero !== 0) return porNumero;
   if (infoA.pesoOrigem !== infoB.pesoOrigem) {
     return infoA.pesoOrigem - infoB.pesoOrigem;
   }
