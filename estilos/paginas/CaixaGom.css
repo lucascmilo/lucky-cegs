@@ -309,6 +309,41 @@
   font-size: max(14px, var(--px-caixa) * 15);
 }
 
+/* === Seção: Janela "Resumo p/ taxa" === */
+.janelaGom.resumoTaxa {
+  width: min(100% - 2 * var(--margem-lateral), 620px);
+}
+
+.resumoTaxa__texto {
+  max-height: min(52svh, 460px);
+  margin: 0;
+  padding: 14px 16px;
+  overflow: auto;
+  border: 1px solid var(--cor-preto);
+  background: var(--cor-creme);
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.resumoTaxa__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.resumoTaxa__botao {
+  display: inline-flex;
+  flex: 1 1 180px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
 /* === Seção: Busca, ordem e filtros === */
 .planilhaGom__ferramentas {
   display: flex;

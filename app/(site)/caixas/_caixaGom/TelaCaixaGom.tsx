@@ -10,10 +10,12 @@ import {
   type JoinerOpcao,
   type RegistroGom,
 } from "@/lib/planilhaCaixa";
+import { montarResumoTaxa } from "@/lib/resumoTaxa";
 import { useJanelaAberta } from "@/lib/useJanela";
 import FaixaCaixaGom from "./FaixaCaixaGom";
 import JanelaInterTaxaLote from "./JanelaInterTaxaLote";
 import JanelaMarcarPagoLote from "./JanelaMarcarPagoLote";
+import JanelaResumoTaxa from "./JanelaResumoTaxa";
 import PlanilhaCaixa from "./PlanilhaCaixa";
 import "@/estilos/componentes/PecasItem.css";
 import "@/estilos/paginas/Caixa.css";
@@ -38,9 +40,10 @@ export default function TelaCaixaGom({
   avisos,
   inicialPlanilha,
 }: PropsTelaCaixaGom) {
-  const lote = useJanelaAberta<"interTaxa" | "marcarPago">(`lote-${caixa.id}`);
+  const lote = useJanelaAberta<"interTaxa" | "marcarPago" | "resumoTaxa">(`lote-${caixa.id}`);
 
   const resumo = resumirCaixa(registros);
+  const resumoTaxa = montarResumoTaxa(caixa.nome, registros);
   // Partes sem dono de um set vêm com o user vazio
   const joinersDaCaixa = [...new Set(registros.flatMap((r) => r.partes.map((p) => p.user)))]
     .filter(Boolean)
@@ -110,6 +113,13 @@ export default function TelaCaixaGom({
               >
                 Dar baixa em pagamentos
               </button>
+              <button
+                type="button"
+                className="botao botao__contorno caixaGom__botaoLote"
+                onClick={() => lote.abrir("resumoTaxa")}
+              >
+                Exportar Resumo
+              </button>
             </div>
           </div>
           <PlanilhaCaixa
@@ -143,6 +153,9 @@ export default function TelaCaixaGom({
         />
       )}
 
+      {lote.janela === "resumoTaxa" && (
+        <JanelaResumoTaxa key={lote.vez} nomeCaixa={caixa.nome} texto={resumoTaxa} aoFechar={lote.fechar} />
+      )}
     </div>
   );
 }
