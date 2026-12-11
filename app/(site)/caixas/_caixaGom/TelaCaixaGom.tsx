@@ -138,6 +138,8 @@ export default function TelaCaixaGom({
           key={lote.vez}
           caixaId={caixa.id}
           nomeCaixa={caixa.nome}
+          registros={registros}
+          valoresLote={caixa.valoresLote}
           aoFechar={lote.fechar}
         />
       )}

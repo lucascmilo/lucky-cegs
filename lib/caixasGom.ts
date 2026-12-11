@@ -21,6 +21,7 @@ export async function obterCaixasGom(): Promise<CaixaGom[]> {
       origem: caixa.origem,
       abertura: caixa.abertura,
       observacao: caixa.observacao,
+      valoresLote: caixa.valoresLote,
     })
     .from(caixa)
     .orderBy(asc(caixa.criadaEm), asc(caixa.id));

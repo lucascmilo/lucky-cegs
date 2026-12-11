@@ -2,7 +2,7 @@ import { and, asc, eq, isNotNull, ne, sql } from "drizzle-orm";
 import { user } from "@/auth-schema";
 import { db } from "@/db";
 import { caixa, parte, proofGom, registro } from "@/db/schema";
-import { ETAPAS_CAIXA, taxaDefinida, type EtapaCaixa } from "@/lib/etapas";
+import { ETAPAS_CAIXA, type EtapaCaixa } from "@/lib/etapas";
 
 // Tudo aqui é só para a GOM: quem chama precisa ter passado por exigirGom().
 
@@ -46,12 +46,9 @@ export async function obterQuemFaltaPagar(): Promise<JoinerDevendo[]> {
       vendaPago: parte.vendaPago,
       interPago: parte.interPago,
       taxaPago: parte.taxaPago,
-      situacaoCaixa: caixa.situacao,
     })
     .from(parte)
     .innerJoin(user, eq(parte.userId, user.id))
-    .innerJoin(registro, eq(parte.registroId, registro.id))
-    .innerJoin(caixa, eq(registro.caixaId, caixa.id))
     .where(isNotNull(parte.userId));
 
   const porPessoa = new Map<string, { nome: string; user: string; item: Soma; inter: Soma; taxa: Soma }>();
@@ -66,8 +63,8 @@ export async function obterQuemFaltaPagar(): Promise<JoinerDevendo[]> {
     };
     somar(pessoa.item, p.venda, p.vendaPago);
     somar(pessoa.inter, p.inter, p.interPago);
-    // A taxa só existe depois que a caixa chega ao Brasil
-    somar(pessoa.taxa, taxaDefinida(p.situacaoCaixa) ? p.taxa : null, p.taxaPago);
+    // A GOM vê toda taxa lançada e não paga, mesmo antes de a caixa chegar ao Brasil
+    somar(pessoa.taxa, p.taxa, p.taxaPago);
     porPessoa.set(p.userId, pessoa);
   }
 

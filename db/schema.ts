@@ -1,6 +1,7 @@
 import {
-  pgTable, pgEnum, serial, integer, text, numeric, boolean, timestamp, date, unique, index,
+  pgTable, pgEnum, serial, integer, text, numeric, boolean, timestamp, date, unique, index, jsonb,
 } from "drizzle-orm/pg-core";
+import type { UnitariosLote } from "../lib/loteInterTaxa";
 import { user } from "../auth-schema";
 
 // === Seção: Enums ===
@@ -20,6 +21,8 @@ export const caixa = pgTable("caixa", {
   situacaoAtualizadaEm: timestamp("situacao_atualizada_em").notNull().defaultNow(),
   abertura: date("abertura"),
   observacao: text("observacao"),
+  // Últimos valores unitários de inter e taxa lançados em lote (ver lib/loteInterTaxa.ts)
+  valoresLote: jsonb("valores_lote").$type<UnitariosLote>(),
   criadaEm: timestamp("criada_em").notNull().defaultNow(),
 });
 

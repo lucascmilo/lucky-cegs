@@ -1,4 +1,5 @@
 import type { EtapaCaixa, EtapaItem } from "@/lib/etapas";
+import type { UnitariosLote } from "@/lib/loteInterTaxa";
 
 // Tipos e contas da planilha da caixa (versão da GOM). Sem banco: serve para a tela e para o servidor.
 
@@ -26,6 +27,8 @@ export type CaixaGom = {
   // "aaaa-mm-dd"
   abertura: string | null;
   observacao: string | null;
+  // Últimos valores por unidade de inter e taxa lançados em lote
+  valoresLote: UnitariosLote | null;
 };
 
 export type JoinerOpcao = { id: string; user: string; nome: string };

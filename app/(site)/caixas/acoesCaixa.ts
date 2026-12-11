@@ -9,21 +9,12 @@ import { avisoCaixa, caixa, parte, proofGom, registro, situacaoCaixa } from "@/d
 import { ORIGENS, TAMANHO_MAXIMO_AVISO } from "@/lib/configuracoes";
 import type { EtapaCaixa } from "@/lib/etapas";
 import { inserirNotificacoes } from "@/lib/notificacoes";
+import { calcularValorParte, CATEGORIAS_LOTE, chaveAlbum, type Unitarios } from "@/lib/loteInterTaxa";
 import { lerNumero } from "@/lib/planilhaCaixa";
 import { obterUsuarioAtual } from "@/lib/sessao";
 
 type Resultado = { ok: true } | { ok: false; erro: string };
 type ResultadoLote = { ok: true; atualizadas: number } | { ok: false; erro: string };
-
-const CATEGORIAS_EM_LOTE = ["photocards", "postcards", "smini", "itens"] as const;
-export type CategoriaEmLote = (typeof CATEGORIAS_EM_LOTE)[number];
-
-type LinhaQuantidadesParte = {
-  qtdPc: number;
-  qtdPostcard: number;
-  qtdSmini: number;
-  qtdItens: number;
-};
 
 async function ehGom() {
   return (await obterUsuarioAtual())?.papel === "admin";
@@ -48,17 +39,6 @@ const TAMANHO_MAXIMO_OBSERVACAO = 1000;
 
 function limparUsername(texto: string) {
   return texto.trim().replace(/^@/, "").toLowerCase();
-}
-
-function lerQuantidadeCategoria(linha: LinhaQuantidadesParte, categoria: CategoriaEmLote): number {
-  const mapa: Record<CategoriaEmLote, number> = {
-    photocards: linha.qtdPc,
-    postcards: linha.qtdPostcard,
-    smini: linha.qtdSmini,
-    itens: linha.qtdItens,
-  };
-  const valor = mapa[categoria];
-  return typeof valor === "number" && Number.isFinite(valor) && valor > 0 ? valor : 0;
 }
 
 function paraCentavos(valor: number): number {
@@ -225,50 +205,23 @@ export async function postarAviso(
   return { ok: true, enviados: destinatarios.length };
 }
 
-// === Seção: Lançar inter e/ou taxa unitária de uma categoria (exceto álbuns) numa caixa ===
-// Multiplica a quantidade da categoria de cada parte pelo valor unitário informado (ex.: 6 PCs × R$ 1,50 = R$ 9,00)
-export async function aplicarInterTaxaCategoria(
-  caixaId: number,
-  categoria: CategoriaEmLote,
-  entrada: { inter?: string; taxa?: string },
-): Promise<ResultadoLote> {
+// === Seção: Lançar inter e taxa da caixa toda, por unidade de cada categoria e de cada álbum ===
+// Campo em branco = mantém o valor daquela categoria; itens mistos somam as categorias (ver lib/loteInterTaxa.ts)
+export type EntradaLote = { inter: Record<string, string>; taxa: Record<string, string> };
+type ResultadoInterTaxaLote =
+  | { ok: true; atualizadas: number }
+  | { ok: false; erro: string; campo?: string };
+
+export async function aplicarInterTaxaLote(caixaId: number, entrada: EntradaLote): Promise<ResultadoInterTaxaLote> {
   if (!(await ehGom())) {
     return { ok: false, erro: "Só a GOM pode lançar inter ou taxa em lote." };
   }
   if (!Number.isInteger(caixaId) || caixaId < 1) {
     return { ok: false, erro: "Caixa inválida." };
   }
-  if (!CATEGORIAS_EM_LOTE.includes(categoria)) {
-    return {
-      ok: false,
-      erro: "Álbuns devem ser lançados manualmente; escolha photocards, postcards, smini ou itens.",
-    };
-  }
-
-  const interTexto = (entrada.inter ?? "").trim();
-  const taxaTexto = (entrada.taxa ?? "").trim();
-  if (!interTexto && !taxaTexto) {
-    return { ok: false, erro: "Informe um valor unitário de inter, de taxa ou ambos." };
-  }
-
-  const valorUnitarioInter = interTexto ? lerNumero(interTexto) : null;
-  const valorUnitarioTaxa = taxaTexto ? lerNumero(taxaTexto) : null;
-
-  if (
-    interTexto &&
-    (valorUnitarioInter === null || Number.isNaN(valorUnitarioInter) || valorUnitarioInter < 0)
-  ) {
-    return { ok: false, erro: "Valor de inter inválido." };
-  }
-  if (
-    taxaTexto &&
-    (valorUnitarioTaxa === null || Number.isNaN(valorUnitarioTaxa) || valorUnitarioTaxa < 0)
-  ) {
-    return { ok: false, erro: "Valor de taxa inválido." };
-  }
 
   const [dadosCaixa] = await db
-    .select({ id: caixa.id })
+    .select({ id: caixa.id, valoresLote: caixa.valoresLote })
     .from(caixa)
     .where(eq(caixa.id, caixaId));
   if (!dadosCaixa) return { ok: false, erro: "Caixa não encontrada." };
@@ -276,58 +229,83 @@ export async function aplicarInterTaxaCategoria(
   const partesDaCaixa = await db
     .select({
       parteId: parte.id,
+      userId: parte.userId,
+      nomeRegistro: registro.nome,
+      qtdAlbumRegistro: registro.qtdAlbum,
       qtdPc: parte.qtdPc,
       qtdPostcard: parte.qtdPostcard,
       qtdSmini: parte.qtdSmini,
       qtdItens: parte.qtdItens,
+      qtdAlbum: parte.qtdAlbum,
+      inter: parte.inter,
+      taxa: parte.taxa,
     })
     .from(parte)
     .innerJoin(registro, eq(parte.registroId, registro.id))
-    .where(and(eq(registro.caixaId, caixaId), eq(registro.semDono, false)));
+    .where(eq(registro.caixaId, caixaId));
 
-  const alvos = partesDaCaixa
-    .map((item) => ({
-      parteId: item.parteId,
-      qtdCategoria: lerQuantidadeCategoria(item, categoria),
-    }))
-    .filter((item) => item.qtdCategoria > 0);
-
-  if (alvos.length === 0) {
-    return { ok: false, erro: "Não há itens com dono nessa categoria nesta caixa." };
+  // Só valem as categorias fixas e os álbuns (inclusive sets e itens mistos) que existem na caixa
+  const chavesValidas = new Set<string>([
+    ...CATEGORIAS_LOTE.map((categoria) => categoria.chave),
+    ...partesDaCaixa.filter((p) => p.qtdAlbumRegistro > 0 || p.qtdAlbum > 0).map((p) => chaveAlbum(p.nomeRegistro)),
+  ]);
+  const novos: { inter: Unitarios; taxa: Unitarios } = { inter: {}, taxa: {} };
+  for (const tipo of ["inter", "taxa"] as const) {
+    for (const [chave, texto] of Object.entries(entrada[tipo] ?? {})) {
+      if (!chavesValidas.has(chave) || !texto.trim()) continue;
+      const valor = lerNumero(texto);
+      if (valor === null || Number.isNaN(valor) || valor < 0) {
+        return { ok: false, erro: `Valor de ${tipo} inválido.`, campo: `${tipo}:${chave}` };
+      }
+      novos[tipo][chave] = paraCentavos(valor);
+    }
+  }
+  if (Object.keys(novos.inter).length === 0 && Object.keys(novos.taxa).length === 0) {
+    return { ok: false, erro: "Preencha pelo menos um valor por unidade." };
   }
 
-  const interCentavosUnitario =
-    valorUnitarioInter !== null ? paraCentavos(valorUnitarioInter) : null;
-  const taxaCentavosUnitario =
-    valorUnitarioTaxa !== null ? paraCentavos(valorUnitarioTaxa) : null;
+  const anteriores = { inter: dadosCaixa.valoresLote?.inter ?? {}, taxa: dadosCaixa.valoresLote?.taxa ?? {} };
+  const paraCentavosOuNulo = (valor: string | null) => (valor === null ? null : paraCentavos(Number(valor)));
 
-  const operacoes: BatchItem<"pg">[] = alvos.map((alvo) => {
-    const mudancas: {
-      inter?: string;
-      interPago?: boolean;
-      taxa?: string;
-      taxaPago?: boolean;
-    } = {};
-
-    if (interCentavosUnitario !== null) {
-      mudancas.inter = deCentavos(interCentavosUnitario * alvo.qtdCategoria);
+  const operacoes: BatchItem<"pg">[] = [];
+  // Só as partes com dono recebem valor; num set com partes sem dono, as que já têm dono entram normalmente
+  for (const p of partesDaCaixa) {
+    if (!p.userId) continue;
+    const mudancas: { inter?: string; interPago?: boolean; taxa?: string; taxaPago?: boolean } = {};
+    const interAtual = paraCentavosOuNulo(p.inter);
+    const interNovo = calcularValorParte(p, novos.inter, anteriores.inter, interAtual);
+    // Só volta a "a pagar" quando o valor muda de fato
+    if (interNovo !== null && interNovo !== interAtual) {
+      mudancas.inter = deCentavos(interNovo);
       mudancas.interPago = false;
     }
-
-    if (taxaCentavosUnitario !== null) {
-      mudancas.taxa = deCentavos(taxaCentavosUnitario * alvo.qtdCategoria);
+    const taxaAtual = paraCentavosOuNulo(p.taxa);
+    const taxaNova = calcularValorParte(p, novos.taxa, anteriores.taxa, taxaAtual);
+    if (taxaNova !== null && taxaNova !== taxaAtual) {
+      mudancas.taxa = deCentavos(taxaNova);
       mudancas.taxaPago = false;
     }
-
-    return db.update(parte).set(mudancas).where(eq(parte.id, alvo.parteId));
-  });
-
-  if (operacoes.length > 0) {
-    await db.batch(operacoes as [BatchItem<"pg">, ...BatchItem<"pg">[]]);
+    if (Object.keys(mudancas).length > 0) {
+      operacoes.push(db.update(parte).set(mudancas).where(eq(parte.id, p.parteId)));
+    }
   }
 
+  // Guarda os valores por unidade para a próxima vez (os campos em branco continuam com o último lançado)
+  operacoes.push(
+    db
+      .update(caixa)
+      .set({
+        valoresLote: {
+          inter: { ...anteriores.inter, ...novos.inter },
+          taxa: { ...anteriores.taxa, ...novos.taxa },
+        },
+      })
+      .where(eq(caixa.id, caixaId)),
+  );
+  await db.batch(operacoes as [BatchItem<"pg">, ...BatchItem<"pg">[]]);
+
   refresh();
-  return { ok: true, atualizadas: alvos.length };
+  return { ok: true, atualizadas: operacoes.length - 1 };
 }
 
 // === Seção: Marcar como pago o frete inter e/ou taxa de um joiner numa caixa ===
